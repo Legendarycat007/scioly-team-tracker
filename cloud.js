@@ -206,9 +206,9 @@
     setStatus('saved'); subscribe();
   }
   function useData(d) {
-    state = { ...EMPTY(), ...(d || {}) };
+    state = normalizeState(d);
     try { localStorage.setItem(C.cacheKey, JSON.stringify(state)); } catch (e) {}
-    renderAll();
+    try { renderAll(); } catch (e) { console.error(e); toast('Some of this school’s data couldn’t be shown: ' + e.message, true); }
   }
   async function refresh(note) {
     const { data, error } = await sb.from('workspace_data').select('data, version').eq('workspace_id', C.ws.id).single();

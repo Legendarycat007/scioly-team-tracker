@@ -468,10 +468,19 @@ function storeKey() {
   const ws = window.TRACKER_CONFIG?.supabaseUrl && localStorage.getItem('scioly-tracker-workspace');
   return window.Cloud?.cacheKey || (ws ? LS_KEY + ':' + ws : LS_KEY);
 }
+// fill in anything missing so saved or shared data can never break the page
+function normalizeState(d) {
+  const s = { ...EMPTY(), ...(d && typeof d === 'object' ? d : {}) };
+  for (const k of ['results', 'teams', 'extraStudents', 'placements', 'allEvents', 'lineupEvents']) if (!Array.isArray(s[k])) s[k] = [];
+  for (const k of ['fields', 'lineupAt', 'school']) if (!s[k] || typeof s[k] !== 'object') s[k] = k === 'school' ? { name: '' } : {};
+  s.teams = s.teams.filter(t => t && t.name).map(t => ({ ...t, id: t.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 7), members: Array.isArray(t.members) ? t.members : [], events: t.events && typeof t.events === 'object' ? t.events : {} }));
+  s.results = s.results.filter(r => r && r.event != null);
+  return s;
+}
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(storeKey()));
-    if (s && Array.isArray(s.results) && Array.isArray(s.teams)) return { ...EMPTY(), ...s };
+    if (s && Array.isArray(s.results) && Array.isArray(s.teams)) return normalizeState(s);
   } catch (e) {}
   return EMPTY();
 }
