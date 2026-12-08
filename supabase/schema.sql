@@ -114,6 +114,14 @@ revoke all on function public.create_workspace(text, jsonb), public.join_workspa
 grant execute on function public.create_workspace(text, jsonb), public.join_workspace(text),
   public.save_workspace(uuid, jsonb, integer), public.new_join_code(uuid), public.is_member(uuid), public.is_owner(uuid) to authenticated;
 
+-- table access for signed-in users (row level security above still limits them to their own schools).
+-- Newer Supabase projects don't grant this automatically.
+grant usage on schema public to authenticated;
+grant select on public.workspaces, public.workspace_members, public.workspace_data to authenticated;
+grant update (name) on public.workspaces to authenticated;
+grant delete on public.workspace_members to authenticated;
+revoke all on public.workspaces, public.workspace_members, public.workspace_data from anon;
+
 -- live updates: tell open tabs when someone else saves
 do $$ begin
   alter publication supabase_realtime add table public.workspace_data;
