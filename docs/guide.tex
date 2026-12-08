@@ -208,12 +208,30 @@ Because tournaments have different field sizes, places are turned into \textbf{p
   \text{percentile} = \frac{\text{place}}{\text{number of teams at that tournament}} \times 100
 \]
 So 1st of 175 is about 0.6 and 88th of 175 is about 50. \textbf{Lower is better.}
-A student's score averages their percentiles, gently pulled toward the overall average so that
+\subsection{Harder and more recent tournaments count more}
+Every tournament gets a \textbf{weight}:
+\[
+  \text{weight} = \text{difficulty} \times \text{recency}
+\]
+\begin{itemize}
+  \item \textbf{Difficulty} is set per tournament on the \ui{Suggested Changes} tab, under
+        \ui{Which tournaments count most}: Easy ($\times 0.75$), Normal ($\times 1$), Hard ($\times 1.3$) or Very hard ($\times 1.6$).
+  \item \textbf{Recency}: the newest tournament counts $\times 1$, and each older one counts a fixed fraction of the
+        one after it --- $0.8$ by default (\ui{Recent tournaments count: More}), $0.6$ for \ui{Much more},
+        or $1$ for \ui{The same}. With the default, the four most recent tournaments count
+        $1$, $0.8$, $0.64$ and $0.51$.
+  \item Tournaments are put in order by date. A date in the tournament's name (like \texttt{2026-11-14}) is used
+        automatically; otherwise you can set one, or the tracker assumes it came after the tournament added before it.
+\end{itemize}
+
+\subsection{A student's score}
+A student's score is the \emph{weighted} average of their percentiles, gently pulled toward the overall average so that
 one lucky result doesn't dominate:
 \[
-  \text{score} = \frac{\sum \text{percentiles} + K \cdot \text{overall average}}{n + K}, \qquad K = 2
+  \text{score} = \frac{\sum (\text{weight} \times \text{percentile}) + K \cdot \text{overall average}}{\sum \text{weight} + K}, \qquad K = 2
 \]
-where $n$ is the number of results the student has. The site shows this as ``top 12\%'' and similar.
+Their level in each event is the weighted average of their percentiles in that event.
+The site shows scores as ``top 12\%'' and similar.
 
 %=====================================================================
 \section{Suggested Changes}
@@ -234,8 +252,9 @@ For each possible move the tracker estimates:
         For events the student has done, their real average is used. For an event they've never done,
         a cautious guess is used: their usual level plus a 10-point penalty.
   \item \textbf{Head-to-head} --- when two of your teams did the same event at the same tournament,
-        the one that placed higher counts as a \emph{win}. Each net win the moving-up student has over
-        the person they'd replace adds 8 points (capped at 4 wins).
+        the one that placed higher counts as a \emph{win}. Wins and losses are weighted by the tournament's weight,
+        so beating someone at a hard or recent tournament counts more. Each weighted net win the moving-up student has over
+        the person they'd replace adds 8 points (capped at 4).
         Losing more head-to-heads than you win doesn't hide an option, but it ranks lower and shows a warning.
   \item \textbf{New events} --- every event someone would have to learn costs 6 points.
   \item \textbf{Team weight} --- higher teams matter more: with $T$ teams, Team 1 counts $T$ times,

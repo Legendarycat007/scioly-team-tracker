@@ -419,6 +419,17 @@
       <div id="suggList"></div>
     </div>
     <div class="card">
+      <div class="row">
+        <h2 class="card-title" style="margin:0"><span class="ico">⚖️</span>Which tournaments count most</h2>
+        <span class="spacer"></span>
+        <label class="small muted">Recent tournaments count
+          <select id="recency" style="margin-left:6px"></select></label>
+      </div>
+      <div class="hint" style="margin:10px 0">Students' scores and head-to-head results are weighted so that <b>harder</b> and <b>more recent</b> tournaments count for more when suggesting swaps.
+        Set each tournament's difficulty, and its date if it isn't in the name (the newest one counts most).</div>
+      <div id="tournWeights"></div>
+    </div>
+    <div class="card">
       <h2 class="card-title"><span class="ico">🔍</span>Why isn’t someone moved up?</h2>
       <form id="whyForm" class="row" style="gap:8px">
         <input id="whyName" list="studentList" placeholder="Type a student's name…" style="flex:1;min-width:200px">
@@ -473,7 +484,7 @@ const ui = {
   },
 };
 
-function EMPTY() { return { results: [], teams: [], extraStudents: [], fields: {}, school: { name: '' }, placements: [], lineupAt: {}, allEvents: [], lineupEvents: [] }; }
+function EMPTY() { return { results: [], teams: [], extraStudents: [], fields: {}, school: { name: '' }, placements: [], lineupAt: {}, allEvents: [], lineupEvents: [], tournMeta: {}, recency: 0.8 }; }
 // signed in to a school → start from that school's cached copy until the cloud copy loads (cloud.js)
 function storeKey() {
   const ws = window.TRACKER_CONFIG?.supabaseUrl && localStorage.getItem('scioly-tracker-workspace');
@@ -483,7 +494,8 @@ function storeKey() {
 function normalizeState(d) {
   const s = { ...EMPTY(), ...(d && typeof d === 'object' ? d : {}) };
   for (const k of ['results', 'teams', 'extraStudents', 'placements', 'allEvents', 'lineupEvents']) if (!Array.isArray(s[k])) s[k] = [];
-  for (const k of ['fields', 'lineupAt', 'school']) if (!s[k] || typeof s[k] !== 'object') s[k] = k === 'school' ? { name: '' } : {};
+  for (const k of ['fields', 'lineupAt', 'school', 'tournMeta']) if (!s[k] || typeof s[k] !== 'object') s[k] = k === 'school' ? { name: '' } : {};
+  if (typeof s.recency !== 'number' || !(s.recency > 0 && s.recency <= 1)) s.recency = 0.8;
   s.teams = s.teams.filter(t => t && t.name).map(t => ({ ...t, id: t.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 7), members: Array.isArray(t.members) ? t.members : [], events: t.events && typeof t.events === 'object' ? t.events : {} }));
   s.results = s.results.filter(r => r && r.event != null);
   return s;
@@ -759,25 +771,52 @@ function fieldSizes() {
   for (const [t, n] of Object.entries(state.fields || {})) if (f.has(t)) f.set(t, Math.max(n, f.get(t)));
   return f;
 }
+/* ---------- tournament weights: harder and more recent tournaments count for more ----------
+   weight = difficulty × recency. Difficulty is set per tournament (Normal = 1). Recency: the newest
+   tournament counts 1, and each older one counts RECENCY × the one after it (0.8 by default). */
+const DIFFICULTY = [[0.75, 'Easy'], [1, 'Normal'], [1.3, 'Hard'], [1.6, 'Very hard']];
+const RECENCY = [[1, 'The same'], [0.8, 'More'], [0.6, 'Much more']];
+const dateInName = t => (String(t).match(/(20\d\d)[-_.](\d\d)[-_.](\d\d)/) || []).slice(1).join('-') || '';
+function tournamentWeights() {
+  const meta = state.tournMeta || {};
+  const order = [...new Set(state.results.map(r => r.tournament))];      // the order they were added
+  let last = '';
+  const info = order.map((t, i) => {
+    const date = meta[t]?.date || dateInName(t);
+    // no date: assume it came after the tournament added before it
+    const sortKey = date || (last + '~' + String(i).padStart(3, '0'));
+    last = date || sortKey;
+    return { t, date, sortKey, difficulty: meta[t]?.difficulty ?? 1 };
+  });
+  info.sort((a, b) => a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0);   // newest first
+  const decay = state.recency ?? 0.8;
+  const m = new Map();
+  info.forEach((x, rank) => { x.rank = rank; x.recency = Math.pow(decay, rank); x.w = x.difficulty * x.recency; m.set(x.t, x); });
+  return m;
+}
+const tWeight = (tw, t) => tw.get(t)?.w ?? 1;
+
 // percentile of the field: 1st of 175 ≈ 0.6, 88th of 175 ≈ 50 (lower is better)
 function statsFrom(results) {
-  const field = fieldSizes();
+  const field = fieldSizes(), tw = tournamentWeights();
   const by = new Map();
   for (const r of results) {
     if (!r.student) continue;
     const k = key(r.student);
     let s = by.get(k);
-    if (!s) { s = { k, name: r.student, places: [], pcts: [], evP: new Map(), events: new Set(), tourns: new Set() }; by.set(k, s); }
-    const pct = r.place / field.get(r.tournament) * 100;
-    s.places.push(r.place); s.pcts.push(pct); s.events.add(r.event); s.tourns.add(r.tournament);
-    if (!s.evP.has(r.event)) s.evP.set(r.event, []); s.evP.get(r.event).push(pct);
+    if (!s) { s = { k, name: r.student, places: [], pcts: [], ws: [], evP: new Map(), events: new Set(), tourns: new Set() }; by.set(k, s); }
+    const pct = r.place / field.get(r.tournament) * 100, w = tWeight(tw, r.tournament);
+    s.places.push(r.place); s.pcts.push(pct); s.ws.push(w); s.events.add(r.event); s.tourns.add(r.tournament);
+    if (!s.evP.has(r.event)) s.evP.set(r.event, []); s.evP.get(r.event).push([pct, w]);
   }
   const prior = avg([...by.values()].flatMap(s => s.pcts)) ?? 50;
+  const wmean = ps => { const W = ps.reduce((a, [, w]) => a + w, 0); return W ? ps.reduce((a, [p, w]) => a + p * w, 0) / W : null; };
   for (const s of by.values()) {
-    const n = s.places.length, sum = s.pcts.reduce((a, b) => a + b, 0);
+    const n = s.places.length, W = s.ws.reduce((a, b) => a + b, 0), sum = s.pcts.reduce((a, p, i) => a + p * s.ws[i], 0);
     Object.assign(s, { n, avg: avg(s.places), best: Math.min(...s.places), top3: s.places.filter(p => p <= 3).length,
-      score: (sum + K * prior) / (n + K), nEvents: s.events.size,
-      ev: new Map([...s.evP].map(([e, ps]) => [e, avg(ps)])) });
+      // weighted: harder and more recent results count for more; K pulls thin records toward the average
+      score: (sum + K * prior) / (W + K), wavg: W ? sum / W : avg(s.pcts), nEvents: s.events.size,
+      ev: new Map([...s.evP].map(([e, ps]) => [e, wmean(ps)])) });
   }
   return { by, prior };
 }
@@ -1040,7 +1079,7 @@ function computeSuggestions(margin, maxNew, explainK) {
   const evs = k => lineupEventsOf(k) || by.get(k)?.events || new Set();   // current lineup first, else history
   const ownCache = new Map(), fillCache = new Map();
   // how student y currently does in their own events (avg percentile, lower is better)
-  const guess = s => Math.max(s.score, avg(s.pcts)) + NEW_EVENT_PENALTY;          // cautious guess for an untried event
+  const guess = s => Math.max(s.score, s.wavg) + NEW_EVENT_PENALTY;         // cautious guess for an untried event
   const own = y => {
     if (!ownCache.has(y)) { const s = by.get(y); ownCache.set(y, avg([...evs(y)].map(e => s.ev.has(e) ? s.ev.get(e) : guess(s)))); }
     return ownCache.get(y);
@@ -1064,13 +1103,16 @@ function computeSuggestions(margin, maxNew, explainK) {
     const id = r.tournament + '\u0001' + r.event, m = placeAt.get(k);
     if (!m.has(id) || r.place < m.get(id)) m.set(id, r.place);
   }
-  const h2hCache = new Map();
+  const h2hCache = new Map(), tw = tournamentWeights();
   const h2h = (x, y) => {
     const id = x + '\u0001' + y;
     if (!h2hCache.has(id)) {
       const mx = placeAt.get(x) || new Map(), my = placeAt.get(y) || new Map(), games = [];
       for (const [ev, px] of mx) if (my.has(ev)) { const py = my.get(ev); if (px !== py) games.push({ t: ev.split('\u0001')[0], e: ev.split('\u0001')[1], px, py }); }
-      h2hCache.set(id, { w: games.filter(g => g.px < g.py).length, l: games.filter(g => g.px > g.py).length, games });
+      // a win at a hard or recent tournament counts for more than one at an easy or old one
+      const net = games.reduce((a, g) => a + (g.px < g.py ? 1 : -1) * tWeight(tw, g.t), 0);
+      games.sort((a, b) => tWeight(tw, b.t) - tWeight(tw, a.t));
+      h2hCache.set(id, { w: games.filter(g => g.px < g.py).length, l: games.filter(g => g.px > g.py).length, net, games });
     }
     return h2hCache.get(id);
   };
@@ -1079,10 +1121,10 @@ function computeSuggestions(margin, maxNew, explainK) {
     return { k, from, to, takes, E: f.E, fresh: f.fresh, h2h: h, gain: own(takes) - f.avgPct };
   };
   // beating the person you'd replace is direct evidence, counted once per move up (not cancelled by the move down)
-  const h2hBonus = m => H2H_POINTS * Math.max(-4, Math.min(4, m.h2h.w - m.h2h.l));
+  const h2hBonus = m => H2H_POINTS * Math.max(-4, Math.min(4, m.h2h.net));
   // moving up only has to be an improvement; a lost head-to-head lowers the score and is flagged, not blocked
   const upOK = m => m.gain + h2hBonus(m) > 0 && m.fresh.length <= maxNew;
-  const lostH2H = m => m.h2h.l > m.h2h.w;
+  const lostH2H = m => m.h2h.net < 0;
 
   if (explainK !== undefined) {
     // every swap that would take this student up one or more teams, and the first thing that blocks it
@@ -1114,7 +1156,7 @@ function computeSuggestions(margin, maxNew, explainK) {
   // every new event someone has to learn costs a little, so moves that fit existing events rank first
   const consider = s => {
     s.total -= NEW_EVENT_COST * s.moves.reduce((n, m) => n + m.fresh.length, 0);
-    s.warn = s.moves.filter((m, x) => x === 0 && lostH2H(m)).map(m => `${known.get(m.takes)}’s team beat ${known.get(m.k)}’s head-to-head ${m.h2h.l}–${m.h2h.w}`);
+    s.warn = s.moves.filter((m, x) => x === 0 && lostH2H(m)).map(m => `${known.get(m.takes)}’s team beat ${known.get(m.k)}’s head-to-head ${m.h2h.l}–${m.h2h.w}${m.h2h.l <= m.h2h.w ? ' once harder and more recent tournaments are weighted' : ''}`);
     if (s.total > margin) cands.push(s);
   };
   // 1) straight swaps between two teams
@@ -1186,7 +1228,7 @@ const teamNameAt = i => i < 0 ? '' : state.teams[i]?.name || '';
 const pts = g => `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}`;
 const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 function h2hLine(m) {
-  const h = m.h2h; if (!h || !h.games.length || h.w <= h.l) return '';     // shown on the person moving up
+  const h = m.h2h; if (!h || !h.games.length || h.net <= 0) return '';     // shown on the person moving up
   const first = m.name.split(' ')[0], other = m.takesName.split(' ')[0];
   const ex = h.games.slice(0, 3).map(g => `${esc(g.e)} (${esc(g.t)}): <b class="${g.px < g.py ? 'w' : 'l'}">${ordinal(g.px)}</b> vs ${ordinal(g.py)}`).join(' · ');
   return `<div class="h2h" title="Same event at the same tournament, on different teams">Head-to-head vs ${esc(other)}: ${esc(first)}'s team won <b class="w">${h.w}</b>, lost <b class="l">${h.l}</b> — ${ex}${h.games.length > 3 ? ' …' : ''}</div>`;
@@ -1240,7 +1282,24 @@ function renderWhy() {
 }
 
 let currentSuggestions = [];
+function renderWeights() {
+  $('#recency').innerHTML = RECENCY.map(([v, l]) => `<option value="${v}" ${v === (state.recency ?? 0.8) ? 'selected' : ''}>${l}</option>`).join('');
+  const tw = [...tournamentWeights().values()];
+  if (!tw.length) { $('#tournWeights').innerHTML = '<div class="empty">Upload results to set tournament weights.</div>'; return; }
+  const fields = fieldSizes(), max = Math.max(...tw.map(x => x.w));
+  $('#tournWeights').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Tournament</th><th>Date</th><th>Teams</th><th>Difficulty</th><th class="num">Recency</th><th class="num">Counts for</th></tr></thead><tbody>
+    ${tw.map(x => `<tr>
+      <td><b>${esc(x.t)}</b>${x.rank === 0 ? ' <span class="tag" style="--h:150">newest</span>' : ''}</td>
+      <td><input type="date" class="tw-date" data-t="${esc(x.t)}" value="${esc(x.date)}" style="padding:6px 8px">${x.date ? '' : '<div class="small muted">not set — assumed after the one added before it</div>'}</td>
+      <td class="small muted">${fields.get(x.t) || '—'}</td>
+      <td><select class="tw-diff" data-t="${esc(x.t)}">${DIFFICULTY.map(([v, l]) => `<option value="${v}" ${v === x.difficulty ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+      <td class="num">× ${x.recency.toFixed(2)}</td>
+      <td class="num"><div class="cov-bar" style="width:90px;display:inline-block;vertical-align:middle;margin-right:8px"><span style="width:${x.w / max * 100}%"></span></div><b>× ${x.w.toFixed(2)}</b></td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
 function renderSuggest() {
+  renderWeights();
   const margin = Math.max(0, parseFloat($('#margin').value) || 0);
   const maxNew = Math.max(0, parseInt($('#maxNew').value) || 0);
   if (!state.teams.length) {
@@ -1792,6 +1851,13 @@ $('#eventFilter').onchange = e => { ui.event = e.target.value; renderResultsTabl
 $('#tournFilter').onchange = e => { ui.tourn = e.target.value; renderResultsTable(); };
 $('#teamFilter').onchange = e => { ui.team = e.target.value; renderResultsTable(); };
 $('#resetFilters').onclick = () => { ui.search = ui.event = ui.tourn = ui.team = ''; $('#search').value = ''; renderResults(); };
+$('#recency').onchange = e => { state.recency = parseFloat(e.target.value); save(); renderAll(); renderWhy(); };
+$('#tournWeights').addEventListener('change', e => {
+  const el = e.target.closest('.tw-date, .tw-diff'); if (!el) return;
+  const t = el.dataset.t; state.tournMeta ||= {}; state.tournMeta[t] = { ...(state.tournMeta[t] || {}) };
+  if (el.classList.contains('tw-date')) state.tournMeta[t].date = el.value; else state.tournMeta[t].difficulty = parseFloat(el.value);
+  save(); renderAll(); renderWhy();
+});
 $('#margin').oninput = () => { renderSuggest(); renderWhy(); };
 $('#maxNew').onchange = () => { renderSuggest(); renderWhy(); };
 $('#whyForm').onsubmit = e => { e.preventDefault(); renderWhy(); };
