@@ -59,28 +59,65 @@
   function renderAccount() {
     if (!acct) return;
     if (!C.user) {
-      acct.innerHTML = `<span class="small muted">This device only</span><button class="chip-btn primary" data-c="signin">Sign in</button>`;
+      acct.innerHTML = `<span class="small muted">This device only</span><button class="chip-btn primary" data-c="signin">Join / Sign in</button>`;
     } else if (!C.ws) {
       acct.innerHTML = `<button class="chip-btn" data-c="picker">🏫 Choose a school</button>`;
     } else {
       const label = { saved: 'Saved', saving: 'Saving…', error: 'Not saved — retrying' }[C.status] || '';
-      acct.innerHTML = `<button class="chip-btn" data-c="share" title="${esc(C.user.email)}"><span class="dot ${C.status}"></span>🏫 ${esc(C.ws.name)}<span class="muted" style="font-weight:500">· ${label}</span></button>`;
+      acct.innerHTML = `<button class="chip-btn" data-c="share" title="${esc(whoAmI())}"><span class="dot ${C.status}"></span>🏫 ${esc(C.ws.name)}<span class="muted" style="font-weight:500">· ${label}</span></button>`;
     }
   }
   acct.addEventListener('click', e => {
     const a = e.target.closest('[data-c]')?.dataset.c;
-    if (a === 'signin') showAuth('in');
+    if (a === 'signin') showAuth();
     if (a === 'picker') showPicker();
     if (a === 'share') showShare();
   });
   const setStatus = s => { C.status = s; renderAccount(); };
+  const isGuest = () => !!C.user?.is_anonymous;
+  const whoAmI = () => isGuest() ? `${C.user.user_metadata?.display_name || 'Guest'} (joined with code)` : C.user?.email || '';
 
   /* ---------- sign in / create account ---------- */
-  function showAuth(mode = 'in', note = '') {
+  function showAuth(mode = 'code', note = '') {
+    const seg = `<div class="seg"><button data-m="code" class="${mode === 'code' ? 'on' : ''}">Join with code</button><button data-m="in" class="${mode === 'in' ? 'on' : ''}">Sign in</button><button data-m="up" class="${mode === 'up' ? 'on' : ''}">Create account</button></div>`;
+    if (mode === 'code') {
+      // no account needed: a guest login that lives in this browser, tied to the school's code
+      const m = modal(`
+        <h2>Join your school</h2>
+        <p class="sub">Got a 6-letter code from your coach? Enter it with your name — no email or password needed.</p>
+        ${seg}
+        <form>
+          <input name="code" placeholder="School code, e.g. 3K9F2A" maxlength="6" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em" required>
+          <input name="name" placeholder="Your name (so your team knows who made changes)" maxlength="60" autocomplete="name" required>
+          <div class="msg-slot"></div>
+          <button class="primary">Join</button>
+        </form>
+        <div class="foot"><span class="small muted">Coaches setting up a new school: create an account.</span>
+          <button class="link" data-a="offline">Use without an account (this device only)</button></div>`);
+      if (note) msg(m, note, 'ok');
+      m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => showAuth(b.dataset.m));
+      m.querySelector('[data-a=offline]').onclick = () => { localStorage.setItem(OFFLINE_KEY, '1'); closeModal(); renderAccount(); };
+      const f = m.querySelector('form');
+      f.onsubmit = async e => {
+        e.preventDefault(); msg(m, ''); busy(f, true);
+        const code = f.code.value.trim().toUpperCase(), name = f.name.value.trim();
+        try {
+          const { data: s, error: e1 } = await sb.auth.signInAnonymously({ options: { data: { display_name: name } } });
+          if (e1) throw e1;
+          const { data: ws, error: e2 } = await sb.rpc('join_workspace', { p_code: code, p_name: name });
+          if (e2) { await sb.auth.signOut(); throw e2; }       // wrong code: don't leave a stray guest login behind
+          C.user = s.user; localStorage.removeItem(OFFLINE_KEY);
+          closeModal(); await openWorkspace({ ...ws, role: 'member' }); toast(`Joined ${ws.name} as ${name}`);
+        } catch (err) {
+          msg(m, /anonymous/i.test(err.message) ? 'Joining with a code isn’t switched on for this site yet — ask your coach.' : err.message);
+        } finally { f.isConnected && busy(f, false); }
+      };
+      return;
+    }
     const m = modal(`
       <h2>${mode === 'up' ? 'Create your account' : 'Sign in'}</h2>
       <p class="sub">Your school's teams and results are saved online and shared with your coaches and captains.</p>
-      <div class="seg"><button data-m="in" class="${mode === 'in' ? 'on' : ''}">Sign in</button><button data-m="up" class="${mode === 'up' ? 'on' : ''}">Create account</button></div>
+      ${seg}
       <form>
         <input type="email" name="email" placeholder="Email" autocomplete="email" required>
         <input type="password" name="password" placeholder="Password${mode === 'up' ? ' (at least 8 characters)' : ''}" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}" minlength="${mode === 'up' ? 8 : 1}" required>
@@ -155,17 +192,17 @@
     const local = localData();
     const m = modal(`
       <h2>Your school</h2>
-      <p class="sub">Signed in as <b>${esc(C.user.email)}</b></p>
+      <p class="sub">Signed in as <b>${esc(whoAmI())}</b></p>
       ${list.length ? `<div class="ws-list">${list.map(w => `<button data-ws="${w.id}"><span>🏫 ${esc(w.name)}</span><span class="muted small">${w.role === 'owner' ? 'owner' : 'member'}</span></button>`).join('')}</div><hr>` : ''}
       <h3 style="margin-bottom:8px">Join your school</h3>
       <form data-f="join" style="grid-template-columns:1fr auto"><input name="code" placeholder="6-letter code from your coach" maxlength="6" style="text-transform:uppercase" required><button class="primary">Join</button></form>
-      <hr>
+      ${isGuest() ? '<p class="small muted" style="margin-top:12px">To set up a new school, sign out and create an account.</p>' : `<hr>
       <h3 style="margin-bottom:8px">Or set up a new school</h3>
       <form data-f="create">
         <input name="name" placeholder="School name, e.g. Lincoln High School" value="${esc(state.school?.name || '')}" maxlength="80" required>
         ${local ? `<label class="small"><input type="checkbox" name="copy" checked>Start with the data already on this device (${local.teams.length} teams, ${new Set(local.results.map(r => r.tournament)).size} tournaments)</label>` : ''}
         <button>Create school</button>
-      </form>
+      </form>`}
       <div class="msg-slot" style="margin-top:12px"></div>
       <div class="foot"><span></span><button class="link" data-a="out">Sign out</button></div>`, !!C.ws);
     m.querySelectorAll('[data-ws]').forEach(b => b.onclick = async () => { closeModal(); await openWorkspace(list.find(w => w.id === b.dataset.ws)); });
@@ -173,12 +210,12 @@
     const jf = m.querySelector('[data-f=join]'), cf = m.querySelector('[data-f=create]');
     jf.onsubmit = async e => {
       e.preventDefault(); busy(jf, true);
-      const { data, error } = await sb.rpc('join_workspace', { p_code: jf.code.value });
+      const { data, error } = await sb.rpc('join_workspace', { p_code: jf.code.value, p_name: C.user.user_metadata?.display_name || null });
       busy(jf, false);
       if (error) return msg(m, error.message);
       closeModal(); await openWorkspace({ ...data, role: 'member' }); toast(`Joined ${data.name}`);
     };
-    cf.onsubmit = async e => {
+    if (cf) cf.onsubmit = async e => {
       e.preventDefault(); busy(cf, true);
       const name = cf.name.value.trim();
       const data0 = cf.copy?.checked ? local : EMPTY();
@@ -251,20 +288,37 @@
   /* ---------- share / members / sign out ---------- */
   async function showShare(note = '') {
     if (!C.ws) return showPicker();
-    const { data: members } = await sb.from('workspace_members').select('user_id, email, role').eq('workspace_id', C.ws.id).order('joined_at');
+    const { data: members } = await sb.from('workspace_members').select('user_id, email, display_name, role').eq('workspace_id', C.ws.id).order('joined_at');
     const owner = C.role === 'owner';
     const m = modal(`
       <h2>🏫 ${esc(C.ws.name)}</h2>
-      <p class="sub">Signed in as <b>${esc(C.user.email)}</b></p>
+      <p class="sub">Signed in as <b>${esc(whoAmI())}</b></p>
       <div class="msg-slot"></div>
       <div class="small muted">Join code — share it with your coaches and captains:</div>
       <div class="code">${esc(C.ws.join_code)}</div>
       <div class="row" style="gap:8px"><button data-a="copy">Copy code</button>${owner ? '<button data-a="newcode" title="The old code stops working">Make a new code</button>' : ''}</div>
       <hr>
       <div class="small muted">Members (${(members || []).length})</div>
-      <ul>${(members || []).map(x => `<li>${esc(x.email || 'unknown')}${x.role === 'owner' ? ' · <b>owner</b>' : ''}${owner && x.user_id !== C.user.id ? ` <button class="link" data-rm="${x.user_id}">remove</button>` : ''}</li>`).join('')}</ul>
+      <ul>${(members || []).map(x => `<li>${esc(x.display_name && x.email ? `${x.display_name} (${x.email})` : x.display_name ? `${x.display_name} · guest` : x.email || 'guest')}${x.role === 'owner' ? ' · <b>owner</b>' : ''}${owner && x.user_id !== C.user.id ? ` <button class="link" data-rm="${x.user_id}">remove</button>` : ''}</li>`).join('')}</ul>
+      ${isGuest() ? `<hr><h3 style="margin-bottom:6px">Keep your access</h3>
+      <p class="small muted" style="margin:0 0 10px">You joined with the code, so you're only signed in on this browser. Add an email and password to sign in anywhere.</p>
+      <form data-f="upgrade"><input type="email" name="email" placeholder="Email" autocomplete="email" required>
+        <input type="password" name="password" placeholder="Password (at least 8 characters)" minlength="8" autocomplete="new-password" required>
+        <button>Save my account</button></form>` : ''}
       <div class="foot"><button class="link" data-a="switch">Switch school</button><button class="link" data-a="out">Sign out</button></div>`);
     if (note) msg(m, note, 'ok');
+    const uf = m.querySelector('[data-f=upgrade]');
+    if (uf) uf.onsubmit = async e => {
+      e.preventDefault(); busy(uf, true);
+      // turn this guest login into a normal account; they stay in the same schools
+      const r1 = await sb.auth.updateUser({ email: uf.email.value.trim() });
+      const r2 = r1.error ? r1 : await sb.auth.updateUser({ password: uf.password.value });
+      busy(uf, false);
+      if (r2.error) return msg(m, r2.error.message);
+      C.user = r2.data.user; await sb.rpc('sync_my_email');
+      if (C.user.is_anonymous) return msg(m, 'Check your email to confirm the address, then you can sign in with it anywhere.', 'ok');
+      renderAccount(); showShare('Saved — you can now sign in with your email and password on any device.');
+    };
     m.querySelector('[data-a=copy]').onclick = async () => { try { await navigator.clipboard.writeText(C.ws.join_code); toast('Code copied'); } catch (e) { toast('Copy failed — select the code and copy it', true); } };
     m.querySelector('[data-a=newcode]')?.addEventListener('click', async () => {
       if (!confirm('Make a new join code? The old one will stop working.')) return;
@@ -283,13 +337,14 @@
   }
 
   async function signOut() {
+    if (isGuest() && !confirm('You joined with a code and have no password. To get back in after signing out, you’ll need the school code again. Sign out?')) return;
     if (dirty || saving) { await flush(); }
     await sb.auth.signOut();
     if (channel) sb.removeChannel(channel);
     Object.assign(C, { user: null, ws: null, role: null, cacheKey: null, version: 0 });
     localStorage.removeItem(WS_KEY);
     state = localData() || EMPTY(); renderAll();
-    setStatus('local'); showAuth('in');
+    setStatus('local'); showAuth();
   }
 
   /* ---------- start ---------- */
@@ -299,6 +354,6 @@
     const { data: { session } } = await sb.auth.getSession();
     if (recovering) return;                                    // handled by PASSWORD_RECOVERY
     if (session) await afterSignIn(session.user);
-    else if (!localStorage.getItem(OFFLINE_KEY)) showAuth('in');
+    else if (!localStorage.getItem(OFFLINE_KEY)) showAuth();
   })();
 })();

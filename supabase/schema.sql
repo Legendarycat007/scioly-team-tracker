@@ -67,24 +67,37 @@ returns public.workspaces language plpgsql security definer set search_path = pu
 declare ws public.workspaces;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
+  if coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'Create an account (email and password) to set up a new school'; end if;
   insert into workspaces (name, created_by) values (trim(p_name), auth.uid()) returning * into ws;
   insert into workspace_members (workspace_id, user_id, role, email) values (ws.id, auth.uid(), 'owner', auth.jwt() ->> 'email');
   insert into workspace_data (workspace_id, data, version, updated_by) values (ws.id, coalesce(p_data, '{}'::jsonb), 1, auth.uid());
   return ws;
 end $$;
 
--- join with a 6-letter code
-create or replace function public.join_workspace(p_code text)
+-- guests (no email) give a name when they join; accounts show their email
+alter table public.workspace_members add column if not exists display_name text check (char_length(display_name) <= 60);
+
+-- join with a 6-letter code. Works for accounts and for guests (Supabase anonymous sign-in).
+drop function if exists public.join_workspace(text);
+create or replace function public.join_workspace(p_code text, p_name text default null)
 returns public.workspaces language plpgsql security definer set search_path = public as $$
 declare ws public.workspaces;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
   select * into ws from workspaces where join_code = upper(trim(p_code));
   if not found then raise exception 'No school found with that code'; end if;
-  insert into workspace_members (workspace_id, user_id, role, email) values (ws.id, auth.uid(), 'member', auth.jwt() ->> 'email')
-    on conflict do nothing;
+  insert into workspace_members (workspace_id, user_id, role, email, display_name)
+    values (ws.id, auth.uid(), 'member', auth.jwt() ->> 'email', nullif(left(trim(coalesce(p_name, '')), 60), ''))
+    on conflict (workspace_id, user_id) do update set display_name = coalesce(excluded.display_name, workspace_members.display_name);
   return ws;
 end $$;
+
+-- a guest who later adds an email keeps their spot; refresh the email shown to other members
+create or replace function public.sync_my_email()
+returns void language sql security definer set search_path = public as $$
+  update workspace_members set email = auth.jwt() ->> 'email' where user_id = auth.uid();
+$$;
 
 -- save with a version check, so two people editing at once never silently overwrite each other
 create or replace function public.save_workspace(p_ws uuid, p_data jsonb, p_version integer)
@@ -109,9 +122,9 @@ begin
   return c;
 end $$;
 
-revoke all on function public.create_workspace(text, jsonb), public.join_workspace(text),
+revoke all on function public.create_workspace(text, jsonb), public.join_workspace(text, text), public.sync_my_email(),
   public.save_workspace(uuid, jsonb, integer), public.new_join_code(uuid) from public, anon;
-grant execute on function public.create_workspace(text, jsonb), public.join_workspace(text),
+grant execute on function public.create_workspace(text, jsonb), public.join_workspace(text, text), public.sync_my_email(),
   public.save_workspace(uuid, jsonb, integer), public.new_join_code(uuid), public.is_member(uuid), public.is_owner(uuid) to authenticated;
 
 -- table access for signed-in users (row level security above still limits them to their own schools).

@@ -1,0 +1,314 @@
+% Scioly Team Tracker — user guide
+% Build with:  tectonic guide.tex   (or pdflatex / Overleaf)
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=RoyalPurple,urlcolor=RoyalPurple]{hyperref}
+
+\definecolor{brand}{HTML}{5146E5}
+\definecolor{brandsoft}{HTML}{EEEDFF}
+\definecolor{warnsoft}{HTML}{FDF1DC}
+\titleformat{\section}{\Large\bfseries\color{brand}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\newtcolorbox{tip}[1][Tip]{colback=brandsoft, colframe=brand, boxrule=0.6pt, arc=3pt,
+  left=8pt, right=8pt, top=4pt, bottom=4pt, fonttitle=\bfseries, title=#1}
+\newtcolorbox{careful}[1][Careful]{colback=warnsoft, colframe=Orange, boxrule=0.6pt, arc=3pt,
+  left=8pt, right=8pt, top=4pt, bottom=4pt, fonttitle=\bfseries, coltitle=black, title=#1}
+\newcommand{\ui}[1]{\textsf{\textbf{#1}}}   % a button or label on the site
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{gray}Scioly Team Tracker --- User Guide}
+\rhead{\small\color{gray}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\begin{document}
+
+\pagenumbering{alph}
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\fontsize{40}{46}\selectfont\bfseries\color{brand} Scioly\\[4pt] Team Tracker\par}
+  \vspace{1cm}
+  {\Large How the site works\par}
+  \vspace{0.6cm}
+  {\large Results, rosters and swap suggestions for your school's Science Olympiad teams\par}
+  \vfill
+  \url{https://scioly-team-tracker.netlify.app/}\par
+  \vspace{0.4cm}
+  {\small\color{gray}Source code: \url{https://github.com/Legendarycat007/scioly-team-tracker}\par}
+\end{titlepage}
+\pagenumbering{arabic}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{What the tracker does}
+
+Science Olympiad tournaments publish one big results file with every school's placement in every event.
+The tracker reads that whole file, picks out \emph{your} school's teams, and shows you:
+
+\begin{itemize}
+  \item how each of your teams placed in every event, out of the whole field (for example 34th of 175);
+  \item how each student has done across the season, based on the events they competed in;
+  \item suggested roster swaps between your teams, respecting the 15-person limit and which events people actually do.
+\end{itemize}
+
+It has four tabs:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Tab} & \textbf{What it's for} \\
+\midrule
+\ui{Setup} & Your school name, number of teams, and who does each event \\
+\ui{Results} & Upload tournament results; see your placements \\
+\ui{Teams} & Rosters, averages and best places for each team \\
+\ui{Suggested Changes} & Ranked swap options and the ``why isn't someone moved up?'' checker \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=====================================================================
+\section{Getting in}
+
+When you open the site, a window offers three ways in.
+
+\subsection{Join with a school code (no account)}
+This is the quickest way for captains and team members.
+\begin{enumerate}
+  \item Get the 6-letter code from your coach (for example \texttt{3K9F2A}).
+  \item Choose \ui{Join with code}, type the code and your name, and click \ui{Join}.
+\end{enumerate}
+You're in straight away and see the same data as everyone else at your school.
+Your name appears in the school's member list so others know who joined.
+
+\begin{careful}[Guests are tied to one browser]
+Joining with a code signs you in on \emph{that browser only}, with no password.
+If you clear your browser data or switch devices, you'll need the code again.
+To keep your access everywhere, open the school menu (the school button at the top right) and use
+\ui{Keep your access} to add an email and password. You stay in the same school.
+\end{careful}
+
+\subsection{Create an account (coaches)}
+Choose \ui{Create account}, enter an email and a password of at least 8 characters.
+Only people with an account can \emph{create} a new school; guests can only join one.
+
+After signing in for the first time you'll see \ui{Your school}:
+\begin{itemize}
+  \item \ui{Join your school} --- enter a code if your school already exists.
+  \item \ui{Or set up a new school} --- type the school name and click \ui{Create school}.
+        If you've used the tracker on this computer before, tick
+        \ui{Start with the data already on this device} to carry it over.
+\end{itemize}
+The person who creates the school is its \emph{owner}.
+
+\subsection{Use without an account}
+\ui{Use without an account (this device only)} keeps everything in your browser.
+Nothing is shared and nothing is saved online. Use \ui{Backup} regularly if you work this way.
+
+\subsection{The school menu}
+Click the school button at the top right at any time. It shows:
+\begin{itemize}
+  \item the school's \textbf{join code} and a \ui{Copy code} button;
+  \item the list of members (owners can \ui{remove} people);
+  \item \ui{Make a new code} (owners only) --- the old code stops working, which is useful if it was shared too widely;
+  \item \ui{Switch school} and \ui{Sign out}.
+\end{itemize}
+
+%=====================================================================
+\section{Setup}
+
+\subsection{Your school}
+Enter your school's name the way it appears in results files (for example ``Lincoln High School'')
+and how many teams you have. The name is what the tracker searches for when it reads a full results file,
+so ``Lincoln High School A'', ``Lincoln B'' and similar are all recognised as yours.
+
+\subsection{Who does each event (the lineup)}
+Paste your lineup into the big box and click \ui{Read}. The reader understands almost any layout:
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[A plain list from a doc or text message]
+\begin{verbatim}
+Team 1
+Anatomy and Physiology: Maya, Owen
+Astronomy - Priya & Leo
+\end{verbatim}
+  \item[One line per person]
+\begin{verbatim}
+Maya: Anatomy, Botany
+\end{verbatim}
+  \item[A spreadsheet copied straight from Google Sheets or Excel]
+        Event names down the first column and each team's people in its own block of columns,
+        with a header row such as ``Team 1: Falcons'', ``Team 2: Hawks''. Count and total rows
+        at the bottom are ignored.
+  \item[A CSV file] with an \texttt{Event} column and one column per team, or one row per person and event.
+\end{description}
+
+Short event names are expanded automatically, for example ``A\&P'', ``Code'', ``DD'', ``XD'' and ``PPP''.
+
+Before anything changes you get a \textbf{preview}: every team, its events and its people, plus any problems,
+such as someone listed on two teams or a team over the 15-person limit. Then choose
+\ui{Replace my lineup with this} or \ui{Add to my current lineup}.
+You can also edit any cell of the lineup table directly afterwards.
+
+%=====================================================================
+\section{Uploading results}
+
+On the \ui{Results} tab, drop in the \emph{full} results file for a tournament --- every school, every event.
+The tracker:
+\begin{enumerate}
+  \item finds the header row and the event columns (or the event/place columns, for files with one row per result);
+  \item lists the team names it found and \textbf{matches your teams} using your school name
+        (``A'' or ``1'' goes to Team 1, ``B'' or ``2'' to Team 2, and so on);
+  \item works out the \textbf{field size}, meaning how many teams competed, so places can be read as ``34th of 175'';
+  \item spots \textbf{no-shows}: the special high place given to teams that didn't compete in an event.
+        These are skipped rather than counted as terrible results.
+\end{enumerate}
+
+You can fix any team match by hand, and rename the tournament, before clicking import.
+Other schools' results are not kept --- only your teams' placements.
+
+\begin{tip}[Names are attached from the lineup]
+Results files list teams, not students. The tracker attaches names using the lineup
+\emph{as it was when you uploaded that tournament}. If you fix the lineup later, use
+\ui{Refresh names} on that tournament's sheet to re-attach names from the current lineup.
+\end{tip}
+
+%=====================================================================
+\section{Reading your results}
+
+The default \textbf{Sheet} view has one row per event. In each row your teams are listed
+\textbf{from best place to worst} --- the columns are \ui{Best}, \ui{2nd}, \ui{3rd}\ldots, not Team 1, Team 2.
+Each cell shows the team, its place out of the field, and who competed.
+The bar above the table shows each team's total points (sum of places; lower is better).
+
+Other views: \ui{Results} (every row), \ui{Teams}, \ui{Students} and \ui{Events}.
+Use the filters for team, event, tournament or a name search, and click any column header to sort.
+\ui{Export teams} and \ui{Export results} download CSV files.
+
+%=====================================================================
+\section{How students are scored}
+
+Because tournaments have different field sizes, places are turned into \textbf{percentiles}:
+\[
+  \text{percentile} = \frac{\text{place}}{\text{number of teams at that tournament}} \times 100
+\]
+So 1st of 175 is about 0.6 and 88th of 175 is about 50. \textbf{Lower is better.}
+A student's score averages their percentiles, gently pulled toward the overall average so that
+one lucky result doesn't dominate:
+\[
+  \text{score} = \frac{\sum \text{percentiles} + K \cdot \text{overall average}}{n + K}, \qquad K = 2
+\]
+where $n$ is the number of results the student has. The site shows this as ``top 12\%'' and similar.
+
+%=====================================================================
+\section{Suggested Changes}
+
+Teams are capped at \textbf{15 people}, so nobody simply ``moves up''.
+A stronger student goes up by:
+\begin{itemize}
+  \item a \textbf{swap} --- two people trade places between two teams; or
+  \item a \textbf{chain swap} --- three people rotate across three teams.
+\end{itemize}
+Whoever moves \textbf{takes over the events} of the person they replace, so a move only makes sense if
+those events fit.
+
+\subsection{How an option is scored}
+For each possible move the tracker estimates:
+\begin{itemize}
+  \item \textbf{Gain} --- how the receiving team's results in those events would change, in percentile points.
+        For events the student has done, their real average is used. For an event they've never done,
+        a cautious guess is used: their usual level plus a 10-point penalty.
+  \item \textbf{Head-to-head} --- when two of your teams did the same event at the same tournament,
+        the one that placed higher counts as a \emph{win}. Each net win the moving-up student has over
+        the person they'd replace adds 8 points (capped at 4 wins).
+        Losing more head-to-heads than you win doesn't hide an option, but it ranks lower and shows a warning.
+  \item \textbf{New events} --- every event someone would have to learn costs 6 points.
+  \item \textbf{Team weight} --- higher teams matter more: with $T$ teams, Team 1 counts $T$ times,
+        Team 2 counts $T-1$ times, and so on.
+\end{itemize}
+Roughly:
+\[
+  \text{option score} = w_{\text{up}}(\text{gain}_{\text{up}} + \text{head-to-head}) + w_{\text{down}} \cdot \text{gain}_{\text{down}}
+  - 6 \times (\text{new events})
+\]
+Chain swaps must beat a small extra threshold, because they disturb three teams.
+
+\subsection{Reading the list}
+Options are listed best first and labelled \textbf{Strong option}, \textbf{Good option} or \textbf{Worth a look}.
+Each one shows who moves where, whom they replace, the events they'd take over (new ones are highlighted),
+the head-to-head record, and the change in points for each team.
+
+They are \emph{options}, not orders. Several can involve the same person; once you apply one, the list refreshes.
+\begin{itemize}
+  \item \ui{Apply} applies one option and updates the lineup.
+  \item \ui{Apply best set} applies options from the top down, skipping any that clash with one already applied.
+  \item \ui{New events allowed per person} (default 2) and \ui{Min.\ improvement} (default 0) control how loose
+        the list is. Fewer new events or a higher minimum gives fewer, safer options.
+\end{itemize}
+
+\begin{careful}
+Nothing changes until someone clicks \ui{Apply}. In a shared school, applying changes everyone's view.
+\end{careful}
+
+\subsection{``Why isn't someone moved up?''}
+Type a student's name in this box and click \ui{Check}. For every spot above them it shows what blocks the swap,
+for example: they'd need too many new events, they aren't better in that person's events, the other person
+couldn't take over their events, or the higher team would gain less than their own team would lose.
+
+%=====================================================================
+\section{Saving and sharing}
+
+\begin{itemize}
+  \item \textbf{Automatic saving.} Changes save to the cloud about a second later. The school button shows
+        \emph{Saved}, \emph{Saving\ldots} or \emph{Not saved --- retrying}.
+  \item \textbf{Live updates.} When another member saves, your page refreshes with their changes and a short message.
+  \item \textbf{No silent overwrites.} If two people save at the same moment, the second one is told and shown the
+        latest version, so check that your last change is still there.
+  \item \textbf{Backups.} \ui{Backup} downloads everything as a JSON file; \ui{Restore} loads one back,
+        replacing the current data (for everyone, in a shared school).
+\end{itemize}
+
+%=====================================================================
+\section{Privacy}
+
+\begin{itemize}
+  \item Only members of a school can see or change its data. This is enforced by the database itself,
+        not just the website.
+  \item The join code is the key to your school. Share it only with your team, and make a new one if it leaks.
+  \item The code on GitHub contains no student data. Backup files contain names --- don't post them publicly.
+\end{itemize}
+
+%=====================================================================
+\section{Troubleshooting}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[``No school found with that code'']
+    Check the code with your coach. If the owner made a new code, the old one no longer works.
+  \item[``Joining with a code isn't switched on'']
+    The site owner needs to enable anonymous sign-ins in Supabase (see the README).
+  \item[The site loads but nothing saves after a long break]
+    The free database pauses after about a week without use. The owner signs in at supabase.com and clicks
+    \ui{Restore project}; nothing is lost.
+  \item[My pasted lineup wasn't read correctly]
+    Check the preview: it lists every problem. Make sure each team has a header line or column
+    (``Team 1'', ``Team 2: Hawks'') and event names are in the first column.
+  \item[A results file matched the wrong teams]
+    Fix the matches by hand in the upload panel before importing, and check the school name on \ui{Setup}.
+\end{description}
+
+\end{document}

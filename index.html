@@ -241,6 +241,10 @@
     background: rgba(255,255,255,.18); backdrop-filter: blur(8px); box-shadow: 0 10px 40px rgba(0,0,0,.15); }
   .hero-title { font-size: clamp(48px, 9vw, 120px); font-weight: 800; letter-spacing: -.03em; line-height: .95; margin: 0; text-shadow: 0 6px 30px rgba(0,0,0,.15); }
   .hero-sub { font-size: clamp(18px, 2.2vw, 24px); opacity: .9; margin: 22px 0 40px; font-weight: 500; }
+  .hero-guide { display: block; margin-top: 18px; color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; opacity: .9; }
+  .hero-guide:hover { opacity: 1; text-decoration: underline; }
+  a.btn { display: inline-block; text-decoration: none; }
+  .guide-row { margin-bottom: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
   .hero-btn { font-size: 18px; padding: 16px 34px; border-radius: 999px; border: 0; background: #fff; color: hsl(var(--h) 70% 40%); box-shadow: 0 10px 30px rgba(0,0,0,.18); }
   .hero-btn:hover:not(:disabled) { background: #fff; transform: translateY(-2px); }
   .scroll-cue { position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%); z-index: 1; font-size: 14px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; opacity: .85; }
@@ -262,6 +266,7 @@
     <h1 class="hero-title">Scioly<br>Team Tracker</h1>
     <p class="hero-sub">Results, rosters and smarter teams — all in one place.</p>
     <button class="hero-btn" id="enterBtn">Get started ↓</button>
+    <a class="hero-guide" href="docs/guide.pdf" download="Scioly-Team-Tracker-Guide.pdf">📘 Download the guide (PDF)</a>
   </div>
   <div class="scroll-cue">Scroll</div>
   <div class="fade"></div>
@@ -433,6 +438,12 @@
   </section>
 
   <footer class="card">
+    <div class="row guide-row">
+      <div><b>📘 How the site works</b><div class="small muted">A full guide to every tab, the scoring and the swap suggestions</div></div>
+      <span class="spacer"></span>
+      <a class="btn" href="docs/guide.pdf" download="Scioly-Team-Tracker-Guide.pdf">Download guide (PDF)</a>
+      <a class="btn" href="docs/guide.tex" download="Scioly-Team-Tracker-Guide.tex">LaTeX source (.tex)</a>
+    </div>
     <div class="row">
       <div><b>Your data</b><div class="small muted">Saved automatically in this browser</div></div>
       <span class="spacer"></span>
