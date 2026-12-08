@@ -1,0 +1,121 @@
+Tournament,Event,Place,Student 1,Student 2,Team
+Fall Invitational,Anatomy & Physiology,4,Kira Shah,Daniel Kim,Varsity
+Fall Invitational,Astronomy,3,Isla Martinez,Leo Fischer,Varsity
+Fall Invitational,Boomilever,8,Ava Patel,Jack Thompson,Varsity
+Fall Invitational,Chem Lab,4,Kira Shah,Isla Martinez,Varsity
+Fall Invitational,Codebusters,12,Felix Wang,Henry Brooks,Varsity
+Fall Invitational,Disease Detectives,9,Henry Brooks,Felix Wang,Varsity
+Fall Invitational,Dynamic Planet,15,Maya Johnson,Chloe Nguyen,Varsity
+Fall Invitational,Ecology,5,Daniel Kim,Ben Carter,Varsity
+Fall Invitational,Entomology,11,Isla Martinez,Henry Brooks,Varsity
+Fall Invitational,Experimental Design,7,Leo Fischer,Henry Brooks,Varsity
+Fall Invitational,Forensics,6,Ben Carter,Olivia Chen,Varsity
+Fall Invitational,Fossils,12,Chloe Nguyen,Maya Johnson,Varsity
+Fall Invitational,Helicopter,8,Olivia Chen,Henry Brooks,Varsity
+Fall Invitational,Materials Science,6,Kira Shah,Ben Carter,Varsity
+Fall Invitational,Optics,15,Jack Thompson,Maya Johnson,Varsity
+Fall Invitational,Robot Tour,9,Felix Wang,Olivia Chen,Varsity
+Fall Invitational,Tower,13,Jack Thompson,Henry Brooks,Varsity
+Fall Invitational,Water Quality,12,Henry Brooks,Ben Carter,Varsity
+Fall Invitational,Wind Power,15,Emma Rodriguez,Henry Brooks,Varsity
+Fall Invitational,Write It Do It,9,Ben Carter,Ava Patel,Varsity
+Fall Invitational,Anatomy & Physiology,8,Theo Walsh,Zane Cooper,JV
+Fall Invitational,Astronomy,6,Zane Cooper,Lily Tran,JV
+Fall Invitational,Boomilever,8,Amelia Ford,Victor Hale,JV
+Fall Invitational,Chem Lab,19,Uma Reddy,Priya Desai,JV
+Fall Invitational,Codebusters,13,Uma Reddy,Ravi Iyer,JV
+Fall Invitational,Disease Detectives,4,Willow Park,Priya Desai,JV
+Fall Invitational,Dynamic Planet,8,Theo Walsh,Ravi Iyer,JV
+Fall Invitational,Ecology,12,Victor Hale,Owen Price,JV
+Fall Invitational,Entomology,7,Willow Park,Quinn Murphy,JV
+Fall Invitational,Experimental Design,5,Victor Hale,Xavier Diaz,JV
+Fall Invitational,Forensics,4,Ravi Iyer,Lily Tran,JV
+Fall Invitational,Fossils,11,Xavier Diaz,Theo Walsh,JV
+Fall Invitational,Helicopter,18,Uma Reddy,Zane Cooper,JV
+Fall Invitational,Materials Science,5,Sofia Rossi,Ravi Iyer,JV
+Fall Invitational,Optics,9,Ravi Iyer,Sofia Rossi,JV
+Fall Invitational,Robot Tour,6,Priya Desai,Willow Park,JV
+Fall Invitational,Tower,5,Ravi Iyer,Theo Walsh,JV
+Fall Invitational,Water Quality,3,Ravi Iyer,Victor Hale,JV
+Fall Invitational,Wind Power,8,Yara Haddad,Owen Price,JV
+Fall Invitational,Write It Do It,7,Ravi Iyer,Amelia Ford,JV
+Winter Invitational,Anatomy & Physiology,9,Jack Thompson,Kira Shah,Varsity
+Winter Invitational,Astronomy,14,Ava Patel,Henry Brooks,Varsity
+Winter Invitational,Boomilever,17,Maya Johnson,Noah Singh,Varsity
+Winter Invitational,Chem Lab,4,Isla Martinez,Grace Liu,Varsity
+Winter Invitational,Codebusters,5,Grace Liu,Ben Carter,Varsity
+Winter Invitational,Disease Detectives,5,Grace Liu,Ava Patel,Varsity
+Winter Invitational,Dynamic Planet,6,Daniel Kim,Henry Brooks,Varsity
+Winter Invitational,Ecology,7,Felix Wang,Jack Thompson,Varsity
+Winter Invitational,Entomology,7,Ava Patel,Jack Thompson,Varsity
+Winter Invitational,Experimental Design,9,Ben Carter,Felix Wang,Varsity
+Winter Invitational,Forensics,9,Ben Carter,Noah Singh,Varsity
+Winter Invitational,Fossils,11,Grace Liu,Chloe Nguyen,Varsity
+Winter Invitational,Helicopter,9,Felix Wang,Jack Thompson,Varsity
+Winter Invitational,Materials Science,7,Ben Carter,Olivia Chen,Varsity
+Winter Invitational,Optics,9,Henry Brooks,Olivia Chen,Varsity
+Winter Invitational,Robot Tour,7,Ben Carter,Chloe Nguyen,Varsity
+Winter Invitational,Tower,6,Felix Wang,Leo Fischer,Varsity
+Winter Invitational,Water Quality,9,Noah Singh,Leo Fischer,Varsity
+Winter Invitational,Wind Power,9,Ava Patel,Daniel Kim,Varsity
+Winter Invitational,Write It Do It,5,Isla Martinez,Felix Wang,Varsity
+Winter Invitational,Anatomy & Physiology,9,Xavier Diaz,Priya Desai,JV
+Winter Invitational,Astronomy,10,Theo Walsh,Zane Cooper,JV
+Winter Invitational,Boomilever,6,Amelia Ford,Lily Tran,JV
+Winter Invitational,Chem Lab,11,Uma Reddy,Ravi Iyer,JV
+Winter Invitational,Codebusters,12,Sofia Rossi,Xavier Diaz,JV
+Winter Invitational,Disease Detectives,17,Xavier Diaz,Uma Reddy,JV
+Winter Invitational,Dynamic Planet,15,Yara Haddad,Ethan Moore,JV
+Winter Invitational,Ecology,9,Ethan Moore,Lily Tran,JV
+Winter Invitational,Entomology,9,Sofia Rossi,Lily Tran,JV
+Winter Invitational,Experimental Design,12,Ethan Moore,Sofia Rossi,JV
+Winter Invitational,Forensics,15,Willow Park,Uma Reddy,JV
+Winter Invitational,Fossils,11,Priya Desai,Ethan Moore,JV
+Winter Invitational,Helicopter,14,Theo Walsh,Sofia Rossi,JV
+Winter Invitational,Materials Science,15,Uma Reddy,Willow Park,JV
+Winter Invitational,Optics,21,Amelia Ford,Uma Reddy,JV
+Winter Invitational,Robot Tour,14,Uma Reddy,Quinn Murphy,JV
+Winter Invitational,Tower,6,Sofia Rossi,Willow Park,JV
+Winter Invitational,Water Quality,9,Sofia Rossi,Willow Park,JV
+Winter Invitational,Wind Power,13,Owen Price,Yara Haddad,JV
+Winter Invitational,Write It Do It,4,Willow Park,Zane Cooper,JV
+Regionals,Anatomy & Physiology,6,Kira Shah,Ben Carter,Varsity
+Regionals,Astronomy,6,Ben Carter,Grace Liu,Varsity
+Regionals,Boomilever,8,Maya Johnson,Daniel Kim,Varsity
+Regionals,Chem Lab,12,Chloe Nguyen,Grace Liu,Varsity
+Regionals,Codebusters,10,Felix Wang,Ben Carter,Varsity
+Regionals,Disease Detectives,4,Leo Fischer,Grace Liu,Varsity
+Regionals,Dynamic Planet,6,Leo Fischer,Ben Carter,Varsity
+Regionals,Ecology,6,Chloe Nguyen,Olivia Chen,Varsity
+Regionals,Entomology,15,Jack Thompson,Henry Brooks,Varsity
+Regionals,Experimental Design,17,Chloe Nguyen,Jack Thompson,Varsity
+Regionals,Forensics,11,Henry Brooks,Kira Shah,Varsity
+Regionals,Fossils,10,Chloe Nguyen,Isla Martinez,Varsity
+Regionals,Helicopter,9,Ava Patel,Olivia Chen,Varsity
+Regionals,Materials Science,3,Leo Fischer,Kira Shah,Varsity
+Regionals,Optics,10,Leo Fischer,Chloe Nguyen,Varsity
+Regionals,Robot Tour,15,Noah Singh,Daniel Kim,Varsity
+Regionals,Tower,5,Daniel Kim,Ava Patel,Varsity
+Regionals,Water Quality,7,Emma Rodriguez,Isla Martinez,Varsity
+Regionals,Wind Power,9,Jack Thompson,Felix Wang,Varsity
+Regionals,Write It Do It,8,Grace Liu,Noah Singh,Varsity
+Regionals,Anatomy & Physiology,10,Owen Price,Amelia Ford,JV
+Regionals,Astronomy,4,Willow Park,Zane Cooper,JV
+Regionals,Boomilever,11,Owen Price,Xavier Diaz,JV
+Regionals,Chem Lab,8,Owen Price,Xavier Diaz,JV
+Regionals,Codebusters,6,Ravi Iyer,Xavier Diaz,JV
+Regionals,Disease Detectives,6,Lily Tran,Willow Park,JV
+Regionals,Dynamic Planet,8,Yara Haddad,Priya Desai,JV
+Regionals,Ecology,6,Ravi Iyer,Owen Price,JV
+Regionals,Entomology,5,Yara Haddad,Amelia Ford,JV
+Regionals,Experimental Design,16,Priya Desai,Uma Reddy,JV
+Regionals,Forensics,11,Xavier Diaz,Owen Price,JV
+Regionals,Fossils,22,Ethan Moore,Quinn Murphy,JV
+Regionals,Helicopter,8,Priya Desai,Sofia Rossi,JV
+Regionals,Materials Science,9,Priya Desai,Ethan Moore,JV
+Regionals,Optics,4,Willow Park,Xavier Diaz,JV
+Regionals,Robot Tour,14,Owen Price,Quinn Murphy,JV
+Regionals,Tower,8,Yara Haddad,Xavier Diaz,JV
+Regionals,Water Quality,9,Sofia Rossi,Amelia Ford,JV
+Regionals,Wind Power,14,Xavier Diaz,Owen Price,JV
+Regionals,Write It Do It,13,Xavier Diaz,Sofia Rossi,JV

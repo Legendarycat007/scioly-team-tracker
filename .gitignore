@@ -1,0 +1,6 @@
+.claude/
+*.json
+!package.json
+*.log
+.DS_Store
+Thumbs.db

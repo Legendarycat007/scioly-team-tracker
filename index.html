@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scioly Team Tracker</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root {
+    --bg: #f3f4f9; --card: #ffffff; --ink: #161b2e; --muted: #687087; --line: #e7e9f2; --soft: #f6f7fb;
+    --accent: #5146e5; --accent-ink: #4136c9; --accent-soft: #eeedff;
+    --grad: linear-gradient(135deg, #4f46e5 0%, #8b3fe0 55%, #d946a8 100%);
+    --good: #18915a; --good-soft: #e1f5ea; --warn: #b8730a; --warn-soft: #fdf1dc; --bad: #c93636; --bad-soft: #fdecec;
+    --gold: #f2c230; --silver: #b5bcc6; --bronze: #cc8346;
+    --radius: 16px; --shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+  /* header */
+  header { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  .header-inner { max-width: 1440px; margin: 0 auto; padding: 18px 40px; display: flex; align-items: center; gap: 40px; flex-wrap: wrap; }
+  header h1 { font-size: 24px; margin: 0; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 12px; }
+  header h1 .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--grad); box-shadow: 0 4px 14px rgba(81,70,229,.35); color: #fff; display: grid; place-items: center; font-size: 22px; }
+  nav { display: flex; gap: 6px; background: var(--soft); padding: 6px; border-radius: 14px; }
+  nav button { background: transparent; color: var(--muted); border: 0; padding: 10px 22px; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+  nav button:hover { color: var(--ink); }
+  nav button.active { background: var(--card); color: var(--accent); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+
+  main { max-width: 1440px; margin: 0 auto; padding: 36px 40px 80px; }
+  section { display: none; } section.active { display: block; }
+  h2 { font-size: 22px; margin: 0 0 16px; font-weight: 700; letter-spacing: -.01em; }
+  h3 { font-size: 19px; margin: 0; font-weight: 700; }
+  code { font: 14px ui-monospace, Consolas, monospace; background: var(--soft); padding: 2px 6px; border-radius: 6px; }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 28px 32px; margin-bottom: 28px; box-shadow: var(--shadow); }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .spacer { flex: 1; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+
+  /* controls */
+  button, .btn { font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 11px 20px; border-radius: 11px; cursor: pointer; transition: border-color .15s, background .15s; }
+  button:hover:not(:disabled) { border-color: #c5cfdf; background: var(--soft); }
+  button.primary { background: var(--grad); border-color: transparent; color: #fff; box-shadow: 0 4px 14px rgba(81,70,229,.28); }
+  button.primary:hover:not(:disabled) { background: var(--grad); border-color: transparent; filter: brightness(1.08); box-shadow: 0 6px 18px rgba(81,70,229,.38); }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  input, select { font: inherit; font-size: 15px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); color: var(--ink); outline: none; }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input:disabled { background: var(--soft); }
+  input[type=checkbox] { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; }
+
+  .drop { border: 2px dashed #c6d0e1; border-radius: var(--radius); padding: 44px 24px; text-align: center; background: var(--soft); cursor: pointer; transition: .15s; font-size: 17px; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop .big { font-size: 36px; line-height: 1; margin-bottom: 10px; }
+  .drop strong { color: var(--accent); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-top: 24px; }
+  .stat { background: var(--soft); border-radius: 14px; padding: 18px 22px; }
+  .stat b { font-size: 32px; display: block; line-height: 1.1; font-weight: 700; }
+  .stat span { font-size: 14px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+
+  .seg { display: inline-flex; background: var(--soft); padding: 5px; border-radius: 12px; gap: 4px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); padding: 9px 18px; border-radius: 9px; }
+  .seg button:hover:not(:disabled) { background: transparent; color: var(--ink); }
+  .seg button.active, .seg button.active:hover { background: var(--card); color: var(--accent); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+
+  /* tables */
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th, td { text-align: left; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  th { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; background: var(--soft); z-index: 1; }
+  th:hover { color: var(--accent); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: #f9fbff; }
+  .table-wrap { max-height: 70vh; overflow: auto; border: 1px solid var(--line); border-radius: 14px; }
+  .empty { color: var(--muted); text-align: center; padding: 36px; font-size: 16px; }
+  .place { display: inline-block; min-width: 36px; text-align: center; padding: 3px 10px; border-radius: 999px; background: #eef1f6; font-weight: 700; font-size: 15px; }
+  .p1 { background: var(--gold); color: #3d2e00; } .p2 { background: var(--silver); color: #1d232b; } .p3 { background: var(--bronze); color: #fff; }
+  .p6 { background: var(--good-soft); color: #11643a; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 10px; }
+  .tag.none { background: var(--soft); color: var(--muted); }
+  a.link { color: var(--ink); font-weight: 600; cursor: pointer; text-decoration: none; } a.link:hover { color: var(--accent); text-decoration: underline; }
+
+  /* teams */
+  .teams-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 28px; }
+  .teams-grid .card { margin-bottom: 0; display: flex; flex-direction: column; }
+  .team-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .team-head .tools { margin-left: auto; display: flex; gap: 6px; }
+  .team-head .tools button { padding: 7px 12px; font-size: 15px; }
+  .rank { background: var(--ink); color: #fff; border-radius: 8px; padding: 3px 10px; font-size: 14px; font-weight: 700; }
+  .cap { display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--muted); margin-bottom: 18px; }
+  .cap b { color: var(--ink); font-size: 17px; }
+  .bar { flex: 1; height: 10px; background: #edf0f5; border-radius: 99px; overflow: hidden; max-width: 180px; }
+  .bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+  .bar span.full { background: var(--good); }
+  ul.members { list-style: none; margin: 0 0 18px; padding: 0; max-height: 620px; overflow: auto; flex: 1; }
+  ul.members li { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  ul.members li:last-child { border-bottom: 0; }
+  ul.members li .who { flex: 1; min-width: 0; }
+  ul.members li .mname { font-weight: 600; font-size: 16px; }
+  ul.members li .muted { font-size: 14px; }
+  ul.members li select { padding: 7px 10px; font-size: 14px; }
+  button.x { border: 0; background: transparent; color: var(--muted); padding: 4px 10px; font-size: 22px; line-height: 1; }
+  button.x:hover:not(:disabled) { color: var(--bad); background: var(--bad-soft); }
+  .add-member { display: flex; gap: 10px; }
+  .add-member input { flex: 1; }
+  .unassigned { background: transparent !important; box-shadow: none !important; border: 2px dashed #d3dae6; }
+
+  /* suggestions */
+  .sugg { display: flex; gap: 18px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .sugg:last-child { border-bottom: 0; }
+  .sugg .icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 20px; flex: none; }
+  .icon.add { background: var(--good-soft); color: var(--good); }
+  .icon.swap { background: var(--warn-soft); color: var(--warn); }
+  .icon.up { background: var(--accent-soft); color: var(--accent); }
+  .sugg .body { flex: 1; font-size: 17px; }
+  .sugg .body .small { margin-top: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { background: var(--bad-soft); color: var(--bad); border-radius: 999px; padding: 5px 14px; font-size: 14px; font-weight: 600; }
+  .chip.ok { background: var(--good-soft); color: var(--good); }
+  .coverage-team { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .coverage-team:last-child { border-bottom: 0; }
+
+  #toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(90px); background: var(--ink); color: #fff; padding: 14px 24px; border-radius: 12px; font-weight: 600; transition: .25s; opacity: 0; max-width: 90vw; z-index: 10; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+  #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  #toast.err { background: var(--bad); }
+  pre.status { white-space: pre-wrap; margin: 16px 0 0; font: 14px/1.6 ui-monospace, Consolas, monospace; color: var(--muted); }
+  pre.status:empty { display: none; }
+  footer.card { margin-top: 48px; background: transparent; box-shadow: none; border-top: 1px solid var(--line); border-radius: 0; padding: 28px 0 0; }
+
+  /* --- polish --- */
+  header { background: rgba(255,255,255,.85); backdrop-filter: saturate(1.6) blur(14px); }
+  .brand-text { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .page-head { margin: 4px 0 26px; }
+  .page-head h2 { font-size: 32px; margin: 0 0 4px; letter-spacing: -.02em; }
+  .page-head p { margin: 0; color: var(--muted); font-size: 17px; }
+  .card { border: 1px solid rgba(231,233,242,.7); }
+  .card-title { display: flex; align-items: center; gap: 12px; }
+  .card-title .ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 19px; background: var(--accent-soft); }
+
+  .av { --h: 230; width: 36px; height: 36px; border-radius: 50%; flex: none; display: inline-grid; place-items: center; font-size: 13px; font-weight: 700; letter-spacing: .02em;
+    background: hsl(var(--h) 90% 93%); color: hsl(var(--h) 55% 36%); }
+  .av.sm { width: 30px; height: 30px; font-size: 12px; }
+  .person { display: inline-flex; align-items: center; gap: 12px; vertical-align: middle; }
+  .tag { --h: 245; white-space: nowrap; background: hsl(var(--h) 90% 95%); color: hsl(var(--h) 55% 40%); }
+
+  .stat { display: flex; align-items: center; gap: 16px; background: var(--card); border: 1px solid var(--line); }
+  .stat .ico { --h: 245; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; flex: none; background: hsl(var(--h) 90% 95%); }
+  .stat b { font-size: 30px; }
+  .drop.compact { padding: 22px; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .drop.compact .big { font-size: 26px; margin: 0; }
+  .drop.compact .small { display: none; }
+  .upload-msgs { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  .upload-msgs:empty { display: none; }
+  .msg { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 12px; font-size: 15px; background: var(--good-soft); color: #0f6a40; font-weight: 500; }
+  .msg.err { background: var(--bad-soft); color: var(--bad); }
+  .msg.info { background: var(--soft); color: var(--muted); }
+
+  .team { --h: 245; padding-top: 0; overflow: hidden; }
+  .team .stripe { height: 6px; margin: 0 -32px 22px; background: linear-gradient(90deg, hsl(var(--h) 80% 58%), hsl(calc(var(--h) + 40) 80% 62%)); }
+  .team .rank { background: hsl(var(--h) 90% 95%); color: hsl(var(--h) 55% 40%); }
+  .team h3 { font-size: 22px; }
+  .team .bar span { background: linear-gradient(90deg, hsl(var(--h) 80% 58%), hsl(calc(var(--h) + 40) 80% 62%)); }
+  .team .bar span.full { background: var(--good); }
+  .team-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .team-stats div { background: var(--soft); border-radius: 12px; padding: 10px 14px; }
+  .team-stats b { display: block; font-size: 20px; }
+  .team-stats span { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  ul.members li:hover { background: var(--soft); border-radius: 10px; }
+  ul.members li select { opacity: .75; } ul.members li:hover select { opacity: 1; }
+
+  .sugg { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 12px; }
+  .sugg:last-child { border-bottom: 1px solid var(--line); }
+  .sugg:hover { border-color: #cfd3f5; box-shadow: 0 4px 14px rgba(81,70,229,.08); }
+  .moves { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .mv { display: flex; align-items: center; gap: 12px; background: var(--soft); border-radius: 12px; padding: 10px 14px; }
+  .mv-main { flex: 1; min-width: 0; }
+  .mv-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 16px; }
+  .mv-line .tag { margin-left: 0; }
+  .mv .arrow { color: var(--muted); font-weight: 700; }
+  .mv-sub { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--muted); align-items: center; }
+  .ev { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 13px; color: var(--ink); }
+  .ev.new { background: var(--warn-soft); border-color: #f3d9a6; color: var(--warn); font-weight: 600; }
+  .delta { text-align: right; font-weight: 800; font-size: 18px; min-width: 76px; }
+  .delta span { display: block; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .delta.pos { color: var(--good); } .delta.neg { color: var(--bad); }
+  .sugg { align-items: flex-start; }
+  .getting-started { grid-column: 1 / -1; text-align: center; padding: 56px 32px; align-items: center; }
+  .getting-started .big { font-size: 52px; margin-bottom: 8px; }
+  .getting-started h3 { font-size: 24px; margin-bottom: 8px; }
+  .getting-started p { color: var(--muted); font-size: 17px; max-width: 560px; margin: 0 auto 22px; }
+  .cov-bar { height: 8px; background: #edf0f5; border-radius: 99px; overflow: hidden; margin-top: 10px; max-width: 420px; }
+  .cov-bar span { display: block; height: 100%; background: var(--grad); border-radius: 99px; }
+  .medal { font-size: 20px; }
+  table.lineup td { padding: 6px 8px; } table.lineup td.ev-name, .ev-name { font-weight: 600; white-space: nowrap; }
+  table.lineup input { width: 100%; min-width: 170px; padding: 8px 10px; font-size: 14px; }
+  .cnt { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 4px; } .cnt.full { color: var(--good); } .cnt.bad { color: var(--bad); }
+  .pending { border: 2px solid var(--accent); background: var(--accent-soft); border-radius: 16px; padding: 22px 24px; margin-top: 18px; }
+  .pending h3 { margin: 0; }
+  textarea#lineupText { width: 100%; font: 15px/1.6 ui-monospace, Consolas, monospace; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; resize: vertical; outline: none; }
+  textarea#lineupText:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .lp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-top: 14px; }
+  .lp-team { background: var(--card); border-radius: 12px; padding: 14px 16px; }
+  .lp-team .tag { margin-left: 0; }
+  .lp-row { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .lp-row:last-child { border-bottom: 0; }
+  .pm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+  .pm-row { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 12px; padding: 8px 12px; }
+  .pm-row .tag { margin-left: 0; } .pm-row select { flex: 1; min-width: 0; }
+  .sheet-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--card); }
+  .sheet-bar button { padding: 6px 12px; font-size: 13px; }
+  .sheet-totals { display: flex; gap: 16px; flex-wrap: wrap; margin-left: auto; font-size: 14px; color: var(--muted); }
+  .sheet-totals .tag { margin-left: 0; }
+  .sc { white-space: nowrap; display: flex; align-items: center; gap: 6px; } .sc .tag { margin: 0; }
+  .opt-n { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-right: 8px; }
+  .strength { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+  .strength.strong { background: #dcfce7; color: #166534; } .strength.good { background: #e0e7ff; color: #3730a3; } .strength.maybe { background: #f3f4f6; color: #4b5563; }
+  .sugg-warn { font-size: 13px; color: #b45309; margin-top: 4px; }
+  .why-list { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+  .why-list li { padding: 10px 12px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px; line-height: 1.5; }
+  .h2h { font-size: 12.5px; margin-top: 4px; color: var(--muted); } .h2h b.w { color: #15803d; } .h2h b.l { color: #b91c1c; } .sc-names { font-size: 13px; color: var(--muted); margin-top: 4px; white-space: normal; }
+  .of { color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--muted); }
+  .empty-state .big { font-size: 44px; margin-bottom: 8px; }
+  .empty-state b { display: block; color: var(--ink); font-size: 18px; margin-bottom: 4px; }
+  .hint { font-size: 14px; color: var(--muted); margin-top: 14px; }
+
+  /* title screen */
+  #hero { position: relative; height: 100vh; min-height: 520px; overflow: hidden; display: grid; place-items: center; text-align: center; color: #fff;
+    --h: 230; background: linear-gradient(135deg, hsl(var(--h) 80% 52%), hsl(calc(var(--h) + 55) 75% 58%) 55%, hsl(calc(var(--h) + 110) 80% 60%)); }
+  #hero::before, #hero::after { content: ""; position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; animation: float 14s ease-in-out infinite alternate; }
+  #hero::before { width: 46vw; height: 46vw; left: -10vw; top: -12vw; background: hsl(calc(var(--h) + 160) 90% 65%); }
+  #hero::after { width: 38vw; height: 38vw; right: -8vw; bottom: -14vw; background: hsl(calc(var(--h) - 40) 90% 60%); animation-delay: -7s; }
+  @keyframes float { to { transform: translate(6vw, 5vh) scale(1.15); } }
+  #hero .fade { position: absolute; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; z-index: 2; }
+  .hero-inner { position: relative; z-index: 1; padding: 24px; will-change: transform, opacity; }
+  .hero-logo { width: 104px; height: 104px; margin: 0 auto 28px; border-radius: 30px; display: grid; place-items: center; font-size: 56px;
+    background: rgba(255,255,255,.18); backdrop-filter: blur(8px); box-shadow: 0 10px 40px rgba(0,0,0,.15); }
+  .hero-title { font-size: clamp(48px, 9vw, 120px); font-weight: 800; letter-spacing: -.03em; line-height: .95; margin: 0; text-shadow: 0 6px 30px rgba(0,0,0,.15); }
+  .hero-sub { font-size: clamp(18px, 2.2vw, 24px); opacity: .9; margin: 22px 0 40px; font-weight: 500; }
+  .hero-btn { font-size: 18px; padding: 16px 34px; border-radius: 999px; border: 0; background: #fff; color: hsl(var(--h) 70% 40%); box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  .hero-btn:hover:not(:disabled) { background: #fff; transform: translateY(-2px); }
+  .scroll-cue { position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%); z-index: 1; font-size: 14px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; opacity: .85; }
+  .scroll-cue::after { content: ""; display: block; width: 2px; height: 34px; margin: 10px auto 0; background: #fff; border-radius: 2px; animation: cue 1.8s ease-in-out infinite; }
+  @keyframes cue { 0%,100% { transform: scaleY(.4); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } }
+  @media (prefers-reduced-motion: reduce) { #hero::before, #hero::after, .scroll-cue::after { animation: none; } }
+
+  @media (max-width: 720px) {
+    .header-inner, main { padding-left: 18px; padding-right: 18px; }
+    .card { padding: 20px; }
+    .teams-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<section id="hero">
+  <div class="hero-inner">
+    <div class="hero-logo">🔬</div>
+    <h1 class="hero-title">Scioly<br>Team Tracker</h1>
+    <p class="hero-sub">Results, rosters and smarter teams — all in one place.</p>
+    <button class="hero-btn" id="enterBtn">Get started ↓</button>
+  </div>
+  <div class="scroll-cue">Scroll</div>
+  <div class="fade"></div>
+</section>
+<header>
+  <div class="header-inner">
+    <h1><span class="logo">🔬</span><span>Scioly <span class="brand-text">Team Tracker</span></span></h1>
+    <nav>
+      <button data-tab="setup">Setup</button>
+      <button data-tab="results" class="active">Results</button>
+      <button data-tab="teams">Teams</button>
+      <button data-tab="suggest">Suggested Changes</button>
+    </nav>
+    <div id="account" class="account"></div>
+  </div>
+</header>
+
+<main>
+  <!-- RESULTS -->
+  <!-- SETUP -->
+  <section id="tab-setup">
+    <div class="page-head"><h2>Setup</h2><p>Tell the tracker about your school once — then just drop in the full results from each tournament.</p></div>
+    <div class="card">
+      <h2 class="card-title"><span class="ico">🏫</span>1 · Your school</h2>
+      <form id="schoolForm" class="row">
+        <label class="small muted">School name <input id="schoolName" placeholder="e.g. Lincoln High School" style="width:300px;margin-left:6px"></label>
+        <label class="small muted">Number of teams <select id="teamCount" style="margin-left:6px"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
+        <button class="primary">Save</button>
+      </form>
+      <div class="hint">The school name is how your teams are found in the full results (e.g. “Lincoln High School A”, “Lincoln B”). You can fix any match by hand when you upload.</div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:6px">
+        <h2 class="card-title" style="margin:0"><span class="ico">🧑‍🔬</span>2 · Who does each event</h2>
+        <span class="spacer"></span>
+        <button id="lineupTemplate">Show example</button>
+        <button id="lineupUploadBtn">Open a file</button>
+        <input type="file" id="lineupFile" accept=".txt,.csv,.tsv,text/*" hidden>
+      </div>
+      <div class="hint" style="margin-bottom:14px">Paste your lineup in pretty much any form — a list from a doc or text message, or cells copied straight from a spreadsheet.
+        Put each team's name (like “Team 1”) above its events. Short event names work too: A&amp;P, Astro, Code, DD, XD, WIDI…</div>
+      <textarea id="lineupText" rows="9" spellcheck="false" placeholder="Team 1&#10;Anatomy and Physiology: Maya, Owen&#10;Astronomy - Priya &amp; Leo&#10;&#10;Team 2&#10;A&amp;P: Jonah, Zara&#10;Code: Omar, Lily, Max"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="readLineup">Read my list</button>
+        <span class="muted small">You'll see a preview before anything changes. You can also drop a file onto the box.</span>
+      </div>
+      <div id="lineupPreview"></div>
+      <h3 style="margin:28px 0 6px">Current lineup</h3>
+      <div class="hint" style="margin:0 0 12px">Click any box to edit. Names separated by commas · one team per person · max 15 people per team.</div>
+      <div class="table-wrap" id="lineupTable"></div>
+      <form id="addEventForm" class="row" style="margin-top:16px">
+        <input id="newEvent" placeholder="Add an event, e.g. Anatomy and Physiology" style="width:340px" required>
+        <button>Add event</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2 class="card-title"><span class="ico">📤</span>3 · Upload tournament results</h2>
+      <p class="hint" style="margin:0 0 16px">Drop the full results for the whole tournament (every school) on the Results tab. Your teams are pulled out and matched to this lineup.</p>
+      <button class="primary" data-action="goto-upload">Go to upload</button>
+    </div>
+  </section>
+
+  <section id="tab-results" class="active">
+    <div class="page-head"><h2>Results</h2><p>Every placement from every tournament, sorted your way.</p></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:20px">
+        <h2 class="card-title" style="margin:0"><span class="ico">📤</span>Upload results</h2>
+        <span class="spacer"></span>
+        <label class="small muted" title="Placements like 176 or 230 that mean the team did not show up or was disqualified"><input type="checkbox" id="skipNS" checked>Skip no-show / DQ scores</label>
+        <label class="small muted"><input type="checkbox" id="replace">Replace existing results</label>
+        <button id="templateBtn">Download template</button>
+        <button id="clearResults" class="danger">Clear results</button>
+      </div>
+      <div class="drop" id="drop">
+        <input type="file" id="file" accept=".csv,text/csv" multiple hidden>
+        <div class="big">📄</div>
+        <div><strong>Choose CSV files</strong> or drag and drop them here</div>
+        <div class="small muted" style="margin-top:8px">
+          Drop the <b>full results for the whole tournament</b> (every school) — your teams are found and matched to your lineup from Setup. Your own team sheets (Team 1…Team 6 blocks with names) also work.
+          An optional <code>Team</code> column fills your teams automatically.
+        </div>
+      </div>
+      <div class="upload-msgs" id="uploadStatus"></div>
+      <div id="pendingArea"></div>
+      <div class="stats" id="summary"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:20px">
+        <div class="seg" id="viewSeg">
+          <button data-view="sheet" class="active">Team sheet</button>
+          <button data-view="results">All results</button>
+          <button data-view="students">By student</button>
+          <button data-view="teams">By team</button>
+          <button data-view="events">By event</button>
+        </div>
+        <span class="spacer"></span>
+        <input id="search" placeholder="Search…" style="width:240px">
+        <select id="teamFilter"><option value="">All teams</option></select>
+        <select id="eventFilter"><option value="">All events</option></select>
+        <select id="tournFilter"><option value="">All tournaments</option></select>
+        <button id="resetFilters">Reset</button>
+      </div>
+      <div class="table-wrap" id="resultsTable"></div>
+      <div class="hint">Click a column header to sort. Lower place is better.</div>
+    </div>
+  </section>
+
+  <!-- TEAMS -->
+  <section id="tab-teams">
+    <div class="page-head"><h2>Teams</h2><p>Build your rosters — up to 15 members per team.</p></div>
+    <div class="card">
+      <div class="row">
+        <form id="newTeamForm" class="row">
+          <input id="newTeamName" placeholder="New team name, e.g. Varsity" required style="width:280px">
+          <button class="primary">+ Create team</button>
+        </form>
+        <span class="spacer"></span>
+        <form id="newStudentForm" class="row">
+          <input id="newStudentName" placeholder="Student name" required style="width:220px">
+          <select id="newStudentTeam"></select>
+          <button>Add student</button>
+        </form>
+      </div>
+      <div class="hint">Up to <b>15</b> members per team. Order teams with ↑ ↓ — suggestions put the strongest students on the top team.</div>
+    </div>
+    <datalist id="studentList"></datalist>
+    <div class="teams-grid" id="teamsGrid"></div>
+  </section>
+
+  <!-- SUGGESTIONS -->
+  <section id="tab-suggest">
+    <div class="page-head"><h2>Suggested changes</h2><p>Swap options based on everyone's placements and on head-to-head results: when two of your teams did the same event, the one that placed higher counts as a win.</p></div>
+    <div class="card">
+      <div class="row">
+        <h2 class="card-title" style="margin:0"><span class="ico">✨</span>Recommendations</h2>
+        <span class="spacer"></span>
+        <label class="small muted">New events allowed per person
+          <select id="maxNew" style="margin-left:6px"><option>0</option><option>1</option><option selected>2</option><option>3</option></select></label>
+        <label class="small muted">Min. improvement
+          <input type="number" id="margin" min="0" step="0.5" value="0" style="width:76px;margin:0 6px"> pts</label>
+        <button id="applyAll" title="Applies the options from the top down, skipping any that clash with one already applied">Apply best set</button>
+      </div>
+      <div class="hint" style="margin-bottom:8px">
+        These are <b>options</b>, best first — pick the ones that make sense and click Apply. They can overlap (the same person may
+        appear in a few), and the list refreshes after each one you apply. Teams are capped at 15, so a student goes up by
+        <b>swapping</b> with someone, or through a <b>chain swap</b> across three teams, and takes over the events of the person they replace.
+        <b>pts</b> = percentile points gained (+) or lost (−) in those events. Raise “Min. improvement” or lower “New events” to see fewer, safer options.
+      </div>
+      <div id="suggList"></div>
+    </div>
+    <div class="card">
+      <h2 class="card-title"><span class="ico">🔍</span>Why isn’t someone moved up?</h2>
+      <form id="whyForm" class="row" style="gap:8px">
+        <input id="whyName" list="studentList" placeholder="Type a student's name…" style="flex:1;min-width:200px">
+        <button class="primary">Check</button>
+      </form>
+      <div id="whyOut" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2 class="card-title" style="margin-bottom:4px"><span class="ico">🧭</span>Event coverage</h2>
+      <div class="hint" style="margin-top:0">Events where nobody on the team has a result yet.</div>
+      <div id="coverage"></div>
+    </div>
+    <div class="card">
+      <h2 class="card-title"><span class="ico">🏅</span>Student ranking</h2>
+      <div class="table-wrap" id="rankingTable"></div>
+    </div>
+  </section>
+
+  <footer class="card">
+    <div class="row">
+      <div><b>Your data</b><div class="small muted">Saved automatically in this browser</div></div>
+      <span class="spacer"></span>
+      <button id="exportTeams">Export teams</button>
+      <button id="exportResults">Export results</button>
+      <button id="backup">Backup</button>
+      <button id="restoreBtn">Restore</button>
+      <input type="file" id="restoreFile" accept=".json" hidden>
+      <button id="resetAll" class="danger">Reset everything</button>
+    </div>
+  </footer>
+</main>
+<div id="toast"></div>
+
+<script>
+const MAX = 15;          // max members per team
+const K = 2;             // score smoothing strength
+const LS_KEY = 'scioly-team-tracker-v1';
+
+/* ---------- state ---------- */
+let state = load();
+const ui = {
+  tab: 'results', view: 'sheet', search: '', event: '', tourn: '', team: '',
+  sort: {
+    results: { k: 'place', d: 1 }, students: { k: 'score', d: 1 },
+    events: { k: 'event', d: 1 }, teams: { k: 'avg', d: 1 }, sheet: { k: 'event', d: 1 }, ranking: { k: 'score', d: 1 },
+  },
+};
+
+function EMPTY() { return { results: [], teams: [], extraStudents: [], fields: {}, school: { name: '' }, placements: [], lineupAt: {}, allEvents: [], lineupEvents: [] }; }
+// signed in to a school → start from that school's cached copy until the cloud copy loads (cloud.js)
+function storeKey() {
+  const ws = window.TRACKER_CONFIG?.supabaseUrl && localStorage.getItem('scioly-tracker-workspace');
+  return window.Cloud?.cacheKey || (ws ? LS_KEY + ':' + ws : LS_KEY);
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(storeKey()));
+    if (s && Array.isArray(s.results) && Array.isArray(s.teams)) return { ...EMPTY(), ...s };
+  } catch (e) {}
+  return EMPTY();
+}
+let saveWarned = false;
+function save() {
+  try { localStorage.setItem(window.Cloud?.cacheKey || LS_KEY, JSON.stringify(state)); }
+  catch (e) { if (!saveWarned && !window.Cloud?.ws) { saveWarned = true; toast('Browser storage unavailable — use Backup (JSON) to keep your data', true); } }
+  window.Cloud?.queueSave();
+}
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const clean = s => String(s ?? '').trim().replace(/\s+/g, ' ');
+const key = s => clean(s).toLowerCase();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function fmt(v) {
+  if (v == null || (typeof v === 'number' && !isFinite(v))) return '—';
+  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : v.toFixed(2);
+  return String(v);
+}
+function placeBadge(p) {
+  const cls = p === 1 ? 'p1' : p === 2 ? 'p2' : p === 3 ? 'p3' : p <= 6 ? 'p6' : '';
+  return `<span class="place ${cls}">${fmt(p)}</span>`;
+}
+const HUES = [245, 280, 330, 18, 160, 200, 42, 300];
+const hueOf = s => { let h = 0; for (const c of key(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return HUES[h % HUES.length]; };
+const teamHue = i => HUES[i % HUES.length];
+const initials = n => clean(n).split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const avatar = (n, cls = '') => `<span class="av ${cls}" style="--h:${hueOf(n)}">${esc(initials(n))}</span>`;
+const person = (n, inner) => `<span class="person">${avatar(n, 'sm')}<span>${inner ?? esc(n)}</span></span>`;
+const emptyState = (icon, title, text) => `<div class="empty-state"><div class="big">${icon}</div><b>${title}</b>${text}</div>`;
+let toastTimer;
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', 3200);
+}
+function download(name, text, type = 'text/csv') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const csvCell = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+const toCSV = rows => rows.map(r => r.map(csvCell).join(',')).join('\n');
+
+/* ---------- CSV ---------- */
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '');
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(f); rows.push(row); row = []; f = '';
+    } else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ''));
+}
+const parsePlace = v => parseFloat(String(v ?? '').replace(/[^\d.]/g, ''));
+
+/* ---------- tournament grid layout ----------
+   Each event is a 3-row block: a row of "Team N" headers (sorted by place), a row of places
+   (e.g. "34", "89*"), then a row of student names ("Maya", "Owen" or "Priya | Nina | Sam").
+   The event name sits in the column just left of the first team. Several tournaments can sit
+   side by side, each under its own title cell ("2026 LASA Science Olympiad Invitational"). */
+const TEAM_LABEL = /^team\s*[\w-]{1,3}$/i;
+const NA_CELL = /^(n\/?a|none|tbd|x|-+|—|\[\s*\]|☐|□|✓|✔)$/i;
+const isGrid = rows => rows.some(row => row.filter(v => TEAM_LABEL.test(clean(v))).length >= 2);
+
+function interpretGrid(rows, fileName, skipNS) {
+  const cell = (r, c) => clean((rows[r] || [])[c]);
+  const titles = [];
+  rows.forEach((row, r) => row.forEach((v, c) => {
+    v = clean(v);
+    if (v.length > 8 && !TEAM_LABEL.test(v) && /invitational|invite|tournament|olympiad|regional|state|competition|scrimmage/i.test(v)) titles.push({ r, c, name: v });
+  }));
+  const defaultT = fileName.replace(/\.csv$/i, '');
+  const tournFor = (r, c) => {
+    let best = null;
+    for (const t of titles) if (t.r <= r && t.c <= c && (!best || t.c > best.c || (t.c === best.c && t.r > best.r))) best = t;
+    return best ? best.name : defaultT;
+  };
+
+  const entries = [];
+  rows.forEach((row, r) => {
+    const cols = row.map((v, c) => TEAM_LABEL.test(clean(v)) ? c : -1).filter(c => c >= 0);
+    if (!cols.length) return;
+    // one group of team columns per tournament block: split wherever the gap is wider than the usual team spacing
+    const gaps = cols.slice(1).map((c, i) => c - cols[i]);
+    const freq = new Map(); gaps.forEach(g => freq.set(g, (freq.get(g) || 0) + 1));
+    const spacing = gaps.length ? [...freq].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] : 2;
+    const groups = [];
+    cols.forEach(c => { const g = groups[groups.length - 1]; if (g && c - g[g.length - 1] <= spacing) g.push(c); else groups.push([c]); });
+    for (const g of groups) {
+      const f = g[0];
+      let event = '';
+      for (let c = f - 1; c >= Math.max(0, f - 3) && !event; c--)
+        for (const rr of [r, r + 1, r + 2]) {
+          const v = cell(rr, c);
+          if (v && !TEAM_LABEL.test(v) && !NA_CELL.test(v) && !/^\d+(\.\d+)?\*?$/.test(v)) { event = v; break; }
+        }
+      if (!event) continue;
+      const tournament = tournFor(r, f);
+      const width = g.length > 1 ? g[1] - g[0] : 2;
+      g.forEach((c, j) => {
+        const end = j + 1 < g.length ? g[j + 1] : c + width;
+        let place = NaN;
+        for (let cc = c; cc < end && isNaN(place); cc++) { const v = cell(r + 1, cc); if (/\d/.test(v)) place = parsePlace(v); }
+        if (isNaN(place)) return;
+        const names = [];
+        for (let cc = c; cc < end; cc++)
+          for (const n of cell(r + 2, cc).split(/\s*[|;,&]\s*|\s+and\s+/i).map(clean))
+            if (n && !NA_CELL.test(n) && !TEAM_LABEL.test(n) && !/^\d/.test(n)) names.push(n);
+        entries.push({ team: cell(r, c), event, place, tournament, names });
+      });
+    }
+  });
+  if (!entries.length) throw new Error('found Team headers but could not read any placements');
+
+  // No-show / DQ score per tournament: the high place value that repeats a lot (e.g. 176, 230)
+  const nsOf = new Map();
+  for (const t of new Set(entries.map(e => e.tournament))) {
+    const ps = entries.filter(e => e.tournament === t).map(e => e.place);
+    const max = Math.max(...ps), freq = new Map();
+    ps.forEach(p => freq.set(p, (freq.get(p) || 0) + 1));
+    let ns = Infinity, best = 0;
+    for (const [p, n] of freq) if (n >= 3 && p >= max * 0.8 && n > best) { ns = p; best = n; }
+    nsOf.set(t, ns);
+  }
+  const out = []; let skippedNS = 0, empty = 0;
+  for (const e of entries) {
+    if (!e.names.length) { empty++; continue; }                       // team didn't field anyone
+    if (skipNS && e.place >= nsOf.get(e.tournament)) { skippedNS++; continue; }
+    for (const n of e.names) out.push({ student: n, event: e.event, place: e.place, tournament: e.tournament, team: e.team });
+  }
+  if (!out.length) throw new Error('no placements with student names found');
+  const tourns = [...nsOf.keys()];
+  const notes = [`Read ${tourns.length} tournament${tourns.length > 1 ? 's' : ''}: ${tourns.join(', ')}`];
+  if (skippedNS) notes.push(`Skipped ${skippedNS} no-show/DQ placements (${tourns.filter(t => isFinite(nsOf.get(t))).map(t => `${nsOf.get(t)}+ at ${t}`).join(', ')})`);
+  if (empty) notes.push(`Ignored ${empty} empty team slots (N/A)`);
+  const fields = {};
+  for (const [t, ns] of nsOf) if (isFinite(ns)) { fields[t] = ns - 1; notes.push(`${t}: ${ns - 1} teams competing (no-show score ${ns})`); }
+  return { format: 'tournament grid', results: out, notes, fields };
+}
+
+function interpret(rows, fileName) {
+  if (isGrid(rows)) return interpretGrid(rows, fileName, $('#skipNS').checked);
+  if (rows.length < 2) throw new Error('needs a header row and at least one data row');
+  const h = rows[0].map(x => clean(x).toLowerCase());
+  const idx = h.map((_, i) => i);
+  const find = re => h.findIndex(x => re.test(x));
+  const evCol = find(/event/);
+  const placeCol = find(/place|rank|position|result|score/);
+  const tournCol = find(/tournament|competition|invitational|^meet/);
+  let teamCol = find(/^(team|team name|school|school name)$/);
+  if (teamCol < 0) teamCol = find(/^team(?! ?(number|#|no\b|id\b))|school/);
+  const nameCols = idx.filter(i => i !== evCol && i !== teamCol && /name|student|member|partner|competitor|participant/.test(h[i]) && !/team|school|tournament|event/.test(h[i]));
+  const defaultT = fileName.replace(/\.csv$/i, '');
+  const out = [];
+  const tOf = r => (tournCol >= 0 && clean(r[tournCol])) || defaultT;
+  const teamOf = r => teamCol >= 0 ? clean(r[teamCol]) : '';
+
+  // Long format: one row per event entry
+  if (evCol >= 0 && placeCol >= 0 && (nameCols.length || teamCol >= 0)) {
+    for (const r of rows.slice(1)) {
+      const ev = clean(r[evCol]), pl = parsePlace(r[placeCol]);
+      if (!ev || isNaN(pl)) continue;
+      if (!nameCols.length) {   // team-level results (no student names)
+        if (teamOf(r)) out.push({ student: '', event: ev, place: pl, tournament: tOf(r), team: teamOf(r) });
+        continue;
+      }
+      for (const nc of nameCols)
+        for (const n of String(r[nc] ?? '').split(/\s*[;&\/]\s*|\s+and\s+/i)) {
+          const nm = clean(n);
+          if (nm) out.push({ student: nm, event: ev, place: pl, tournament: tOf(r), team: teamOf(r) });
+        }
+    }
+    if (!out.length) throw new Error('found Event/Place/Name columns but no valid rows');
+    return { format: 'one row per entry', results: out };
+  }
+
+  // Wide format: one row per student (or per team), one column per event
+  const teamRows = !nameCols.length && teamCol >= 0;
+  const nc = nameCols.length ? nameCols[0] : teamRows ? teamCol : 0;
+  const skip = new Set([nc, tournCol, teamCol, ...nameCols]);
+  const evCols = idx.filter(i => !skip.has(i) && h[i] &&
+    !/grade|total|avg|average|overall|sum|score|rank|^id$|year|email|number|^#|^no\.?$|division|state/.test(h[i]) &&
+    rows.slice(1).some(r => !isNaN(parsePlace(r[i]))));
+  if (!evCols.length) throw new Error('could not find event/place columns — try the template');
+  for (const r of rows.slice(1)) {
+    const nm = clean(r[nc]); if (!nm) continue;
+    for (const i of evCols) {
+      const pl = parsePlace(r[i]);
+      if (!isNaN(pl)) out.push({ student: teamRows ? '' : nm, event: clean(rows[0][i]), place: pl, tournament: tOf(r), team: teamRows ? nm : teamOf(r) });
+    }
+  }
+  if (!out.length) throw new Error('no valid placements found');
+  return { format: teamRows ? 'one row per team' : 'one row per student', results: out };
+}
+
+async function handleFiles(files) {
+  const msgs = [], added = [], newFields = {};
+  for (const f of files) {
+    try {
+      const rows = parseCSV(await f.text());
+      if (!isGrid(rows)) {
+        let parsed = null; try { parsed = interpret(rows, f.name); } catch (e) {}
+        if (!parsed || parsed.results.every(r => !r.student)) {
+          const P = parseFullResults(rows, f.name);
+          ui.pending.push(P);
+          msgs.push(['ok', `✓ ${f.name} — full results: ${P.field} teams, ${P.events.length} events. Pick your teams below.`]);
+          continue;
+        }
+      }
+      const { results, format, notes, fields } = interpret(rows, f.name);
+      added.push(...results);
+      Object.assign(newFields, fields || {});
+      msgs.push(['ok', `✓ ${f.name} — ${results.length} results loaded (${format})`]);
+      (notes || []).forEach(n => msgs.push(['info', n]));
+    } catch (e) { msgs.push(['err', `✕ ${f.name} — ${e.message}`]); }
+  }
+  if (added.length) {
+    if ($('#replace').checked) { state.results = []; state.fields = {}; }
+    state.fields = { ...(state.fields || {}), ...newFields };
+    const sig = r => [key(r.student), key(r.team), r.event.toLowerCase(), r.tournament.toLowerCase(), r.place].join('|');
+    const seen = new Set(state.results.map(sig));
+    let dup = 0, autoAdded = 0;
+    for (const r of added) {
+      if (seen.has(sig(r))) { dup++; continue; }
+      seen.add(sig(r)); state.results.push({ student: r.student, event: r.event, place: r.place, tournament: r.tournament, team: r.team || '' });
+      if (r.team && r.student) autoAdded += autoAssign(r.student, r.team);
+    }
+    if (dup) msgs.push(['info', `Skipped ${dup} duplicate rows that were already loaded`]);
+    if (autoAdded) msgs.push(['info', `Added ${autoAdded} students to teams from the Team column`]);
+    save(); renderAll();
+  }
+  $('#uploadStatus').innerHTML = msgs.map(([c, t]) => `<div class="msg ${c}">${esc(t)}</div>`).join('');
+  renderPending();
+  if (ui.pending.length) $('#pendingArea').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  else toast(added.length ? `Loaded ${added.length} results` : 'No results loaded', !added.length);
+}
+
+function autoAssign(student, teamName) {
+  const k = key(student);
+  if (teamIndexOf(k) >= 0) return 0;
+  let t = state.teams.find(t => key(t.name) === key(teamName));
+  if (!t) { t = { id: uid(), name: clean(teamName), members: [] }; state.teams.push(t); }
+  if (t.members.length >= MAX) return 0;
+  t.members.push(clean(student)); return 1;
+}
+
+/* ---------- derived data ---------- */
+// field size per tournament (largest place seen), so places can be compared as percentiles
+function fieldSizes() {
+  const f = new Map();
+  state.results.forEach(r => f.set(r.tournament, Math.max(f.get(r.tournament) || 1, r.place)));
+  for (const [t, n] of Object.entries(state.fields || {})) if (f.has(t)) f.set(t, Math.max(n, f.get(t)));
+  return f;
+}
+// percentile of the field: 1st of 175 ≈ 0.6, 88th of 175 ≈ 50 (lower is better)
+function statsFrom(results) {
+  const field = fieldSizes();
+  const by = new Map();
+  for (const r of results) {
+    if (!r.student) continue;
+    const k = key(r.student);
+    let s = by.get(k);
+    if (!s) { s = { k, name: r.student, places: [], pcts: [], evP: new Map(), events: new Set(), tourns: new Set() }; by.set(k, s); }
+    const pct = r.place / field.get(r.tournament) * 100;
+    s.places.push(r.place); s.pcts.push(pct); s.events.add(r.event); s.tourns.add(r.tournament);
+    if (!s.evP.has(r.event)) s.evP.set(r.event, []); s.evP.get(r.event).push(pct);
+  }
+  const prior = avg([...by.values()].flatMap(s => s.pcts)) ?? 50;
+  for (const s of by.values()) {
+    const n = s.places.length, sum = s.pcts.reduce((a, b) => a + b, 0);
+    Object.assign(s, { n, avg: avg(s.places), best: Math.min(...s.places), top3: s.places.filter(p => p <= 3).length,
+      score: (sum + K * prior) / (n + K), nEvents: s.events.size,
+      ev: new Map([...s.evP].map(([e, ps]) => [e, avg(ps)])) });
+  }
+  return { by, prior };
+}
+const pctLabel = v => v == null || !isFinite(v) ? '—' : `top ${Math.max(1, Math.round(v))}%`;
+function knownStudents() {
+  const m = new Map();
+  const add = n => { const c = clean(n); if (c && !m.has(key(c))) m.set(key(c), c); };
+  state.results.forEach(r => add(r.student));
+  state.teams.forEach(t => t.members.forEach(add));
+  state.extraStudents.forEach(add);
+  return m;
+}
+const teamIndexOf = k => state.teams.findIndex(t => t.members.some(m => key(m) === k));
+const teamNameOf = k => { const i = teamIndexOf(k); return i >= 0 ? state.teams[i].name : ''; };
+// team shown for a result: the Team column from the CSV, else the student's roster team
+const resultTeam = r => r.team || (r.student ? teamNameOf(key(r.student)) : '');
+// a student's team: roster team first, else the latest team the CSV listed them on
+function studentTeam(k) {
+  const t = teamNameOf(k); if (t) return t;
+  for (let i = state.results.length - 1; i >= 0; i--) { const r = state.results[i]; if (r.team && r.student && key(r.student) === k) return r.team; }
+  return '';
+}
+const teamPill = name => {
+  if (!name) return `<span class="tag none">no team</span>`;
+  const i = state.teams.findIndex(t => key(t.name) === key(name));
+  return `<span class="tag" style="--h:${i >= 0 ? teamHue(i) : hueOf(name)}">${esc(name)}</span>`;
+};
+const teamTag = k => teamPill(studentTeam(k));
+const cmpNum = (x, y) => {
+  const a = x == null || !isFinite(x), b = y == null || !isFinite(y);
+  if (a && b) return 0; if (a) return 1; if (b) return -1; return x - y;
+};
+
+/* ---------- team mutations ---------- */
+function remember(name) { if (!state.extraStudents.some(n => key(n) === key(name))) state.extraStudents.push(clean(name)); }
+function removeFromAll(k, keepLineup) {
+  state.teams.forEach(t => {
+    t.members = t.members.filter(m => key(m) !== k);
+    if (!keepLineup && t.events) for (const e of Object.keys(t.events)) { t.events[e] = t.events[e].filter(n => key(n) !== k); if (!t.events[e].length) delete t.events[e]; }
+  });
+}
+function addTo(name, ti) {
+  name = clean(name); const k = key(name);
+  if (ti < 0) { removeFromAll(k); remember(name); return true; }
+  const t = state.teams[ti];
+  if (!t) return false;
+  if (t.members.some(m => key(m) === k)) return true;
+  if (t.members.length >= MAX) { toast(`${t.name} is full (${MAX}/${MAX})`, true); return false; }
+  removeFromAll(k); t.members.push(name); remember(name); return true;
+}
+
+/* ---------- generic sortable table ---------- */
+function tableHTML(id, cols, rows) {
+  const s = ui.sort[id];
+  const col = cols.find(c => c.k === s.k) || cols[0];
+  rows = rows.slice().sort((a, b) => {
+    const x = a[col.k], y = b[col.k];
+    if (col.num) {
+      const missX = x == null || !isFinite(x), missY = y == null || !isFinite(y);
+      if (missX !== missY) return missX ? 1 : -1;
+      return (cmpNum(x, y)) * s.d;
+    }
+    return String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true, sensitivity: 'base' }) * s.d;
+  });
+  const head = cols.map(c => `<th data-table="${id}" data-sort="${c.k}" class="${c.num ? 'num' : ''}">${c.label}${s.k === c.k ? (s.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
+  const body = rows.length
+    ? rows.map(r => `<tr>${cols.map(c => `<td class="${c.num ? 'num' : ''}">${c.html ? c.html(r) : esc(fmt(r[c.k]))}</td>`).join('')}</tr>`).join('')
+    : `<tr><td colspan="${cols.length}">${emptyState('📭', state.results.length ? 'No matches' : 'No results yet', state.results.length ? 'Try clearing the filters.' : 'Upload a CSV above to get started.')}</td></tr>`;
+  return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+/* ---------- RESULTS tab ---------- */
+function filteredResults() {
+  const q = ui.search.toLowerCase();
+  return state.results.filter(r =>
+    (!ui.event || r.event === ui.event) && (!ui.tourn || r.tournament === ui.tourn) &&
+    (!ui.team || key(resultTeam(r)) === key(ui.team)) &&
+    (!q || `${r.student} ${resultTeam(r)} ${r.event} ${r.tournament}`.toLowerCase().includes(q)));
+}
+function allTeamNames() {
+  const m = new Map();
+  state.teams.forEach(t => m.set(key(t.name), t.name));
+  state.results.forEach(r => { const t = resultTeam(r); if (t && !m.has(key(t))) m.set(key(t), t); });
+  return [...m.values()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+function fillSelect(sel, values, label, current) {
+  sel.innerHTML = `<option value="">${label}</option>` + values.map(v => `<option ${v === current ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  if (current && !values.includes(current)) sel.value = '';
+}
+function renderResults() {
+  const R = state.results;
+  const events = [...new Set(R.map(r => r.event))].sort();
+  const tourns = [...new Set(R.map(r => r.tournament))].sort();
+  const teams = allTeamNames();
+  if (!events.includes(ui.event)) ui.event = '';
+  if (!tourns.includes(ui.tourn)) ui.tourn = '';
+  if (!teams.includes(ui.team)) ui.team = '';
+  fillSelect($('#eventFilter'), events, 'All events', ui.event);
+  fillSelect($('#tournFilter'), tourns, 'All tournaments', ui.tourn);
+  fillSelect($('#teamFilter'), teams, 'All teams', ui.team);
+  $('#summary').innerHTML = [
+    ['📊', 245, 'Results', R.length], ['👥', 280, 'Students', new Set(R.filter(r => r.student).map(r => key(r.student))).size],
+    ['🧪', 160, 'Events', events.length], ['🏆', 42, 'Tournaments', tourns.length], ['🛡️', 330, 'Teams', teams.length],
+  ].map(([i, h, l, v]) => `<div class="stat"><div class="ico" style="--h:${h}">${i}</div><div><b>${v}</b><span>${l}</span></div></div>`).join('');
+  $('#drop').classList.toggle('compact', R.length > 0);
+  renderResultsTable();
+}
+const teamLink = name => name ? `<a data-action="focus-team" data-team="${esc(name)}" style="cursor:pointer">${teamPill(name)}</a>` : teamPill('');
+function renderResultsTable() {
+  const F = filteredResults();
+  const fields = fieldSizes();
+  let html;
+  if (ui.view === 'sheet') {
+    html = sheetHTML() || tableHTML('sheet', [{ k: 'event', label: 'Event' }], []);
+  } else if (ui.view === 'results') {
+    html = tableHTML('results', [
+      { k: 'student', label: 'Student', html: r => r.student
+        ? person(r.student, `<a class="link" data-action="focus-student" data-name="${esc(r.student)}">${esc(r.student)}</a>`)
+        : '<span class="muted">— team result</span>' },
+      { k: 'team', label: 'Team', html: r => teamLink(r.team) },
+      { k: 'event', label: 'Event' },
+      { k: 'place', label: 'Place', num: true, html: r => `${placeBadge(r.place)}<span class="of">/ ${fields.get(r.tournament)}</span>` },
+      { k: 'tournament', label: 'Tournament' },
+    ], F.map(r => ({ ...r, team: resultTeam(r) })));
+  } else if (ui.view === 'teams') {
+    const g = new Map();
+    for (const r of F) { const t = resultTeam(r) || 'No team'; if (!g.has(t)) g.set(t, []); g.get(t).push(r); }
+    const rows = [...g].map(([team, rs]) => {
+      // one placing per (tournament, event): the team's best entry, like official team scoring
+      const ev = new Map();
+      rs.forEach(r => { const k = r.tournament + '|' + r.event; ev.set(k, Math.min(ev.get(k) ?? Infinity, r.place)); });
+      const places = [...ev.values()];
+      return { team, students: new Set(rs.filter(r => r.student).map(r => key(r.student))).size, events: places.length,
+        avg: avg(places), best: Math.min(...places), medals: places.filter(p => p <= 3).length, total: places.reduce((a, b) => a + b, 0) };
+    });
+    html = tableHTML('teams', [
+      { k: 'team', label: 'Team', html: r => r.team === 'No team' ? teamPill('') : teamLink(r.team) },
+      { k: 'students', label: 'Students', num: true }, { k: 'events', label: 'Events', num: true },
+      { k: 'avg', label: 'Avg place', num: true }, { k: 'best', label: 'Best', num: true, html: r => placeBadge(r.best) },
+      { k: 'medals', label: 'Top‑3 events', num: true }, { k: 'total', label: 'Total points', num: true },
+    ], rows);
+  } else if (ui.view === 'students') {
+    const q = ui.search.toLowerCase();
+    const base = state.results.filter(r => (!ui.event || r.event === ui.event) && (!ui.tourn || r.tournament === ui.tourn) &&
+      (!ui.team || key(resultTeam(r)) === key(ui.team)));
+    const rows = [...statsFrom(base).by.values()]
+      .map(s => ({ ...s, team: studentTeam(s.k) }))
+      .filter(s => !q || s.name.toLowerCase().includes(q) || s.team.toLowerCase().includes(q));
+    html = tableHTML('students', [
+      { k: 'name', label: 'Student', html: r => person(r.name, `<a class="link" data-action="focus-student" data-name="${esc(r.name)}">${esc(r.name)}</a>`) },
+      { k: 'team', label: 'Team', html: r => teamLink(r.team) },
+      { k: 'n', label: 'Results', num: true }, { k: 'nEvents', label: 'Events', num: true },
+      { k: 'avg', label: 'Avg place', num: true }, { k: 'best', label: 'Best', num: true, html: r => placeBadge(r.best) },
+      { k: 'top3', label: 'Top‑3 finishes', num: true }, { k: 'score', label: 'Score', num: true, html: r => pctLabel(r.score) },
+    ], rows);
+  } else {
+    const g = new Map();
+    for (const r of F) { if (!g.has(r.event)) g.set(r.event, []); g.get(r.event).push(r); }
+    const rows = [...g].map(([event, rs]) => {
+      const best = Math.min(...rs.map(r => r.place));
+      const tops = [...new Set(rs.filter(r => r.place === best).map(r => r.student ? `${r.student}${resultTeam(r) ? ` (${resultTeam(r)})` : ''}` : resultTeam(r)))];
+      return { event, entries: rs.length, teams: new Set(rs.map(r => key(resultTeam(r)))).size, best, top: tops.join(', '), avg: avg(rs.map(r => r.place)) };
+    });
+    html = tableHTML('events', [
+      { k: 'event', label: 'Event', html: r => `<a class="link" data-action="focus-event" data-event="${esc(r.event)}">${esc(r.event)}</a>` },
+      { k: 'entries', label: 'Entries', num: true }, { k: 'teams', label: 'Teams', num: true },
+      { k: 'best', label: 'Best place', num: true, html: r => placeBadge(r.best) },
+      { k: 'top', label: 'Top finisher(s)' }, { k: 'avg', label: 'Avg place', num: true },
+    ], rows);
+  }
+  $('#resultsTable').innerHTML = html;
+}
+
+/* ---------- TEAMS tab ---------- */
+function moveSelect(name, from) {
+  const opts = state.teams.map((t, j) => j === from ? '' :
+    `<option value="${j}" ${t.members.length >= MAX ? 'disabled' : ''}>${esc(t.name)}${t.members.length >= MAX ? ' (full)' : ''}</option>`).join('');
+  return `<select data-action="move" data-name="${esc(name)}"><option value="">${from < 0 ? 'Assign to…' : 'Move to…'}</option>${opts}${from >= 0 ? '<option value="-1">Unassigned</option>' : ''}</select>`;
+}
+function memberLi(m, st, from, canForget) {
+  return `<li>${avatar(m)}<div class="who"><div class="mname">${esc(m)}</div>
+    <div class="muted">${(() => { const E = [...(lineupEventsOf(key(m)) || st?.events || [])]; return [st ? pctLabel(st.score) : 'no results', E.length ? E.slice(0, 3).join(', ') + (E.length > 3 ? ` +${E.length - 3}` : '') : ''].filter(Boolean).join(' · '); })()}</div></div>
+    ${moveSelect(m, from)}
+    ${from >= 0 ? `<button class="x" title="Remove from team" data-action="remove" data-name="${esc(m)}">×</button>`
+      : canForget ? `<button class="x" title="Delete student" data-action="forget" data-name="${esc(m)}">×</button>` : ''}</li>`;
+}
+function renderTeams() {
+  const { by } = statsFrom(state.results);
+  const known = knownStudents();
+  $('#studentList').innerHTML = [...known.values()].sort().map(n => `<option value="${esc(n)}">`).join('');
+  $('#newStudentTeam').innerHTML = `<option value="-1">Unassigned</option>` +
+    state.teams.map((t, i) => `<option value="${i}" ${t.members.length >= MAX ? 'disabled' : ''}>${esc(t.name)}</option>`).join('');
+  const byScore = (a, b) => cmpNum(by.get(key(a))?.score, by.get(key(b))?.score) || a.localeCompare(b);
+
+  const cards = state.teams.map((t, i) => {
+    const n = t.members.length, full = n >= MAX;
+    const teamAvg = avg(t.members.map(m => by.get(key(m))).filter(Boolean).map(s => s.avg));
+    const best = t.members.map(m => by.get(key(m))).filter(Boolean).reduce((b, s) => Math.min(b, s.best), Infinity);
+    return `<div class="card team" style="--h:${teamHue(i)}"><div class="stripe"></div>
+      <div class="team-head"><span class="rank">#${i + 1}</span><h3>${esc(t.name)}</h3>
+        <div class="tools">
+          <button data-action="team-up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Rank higher">↑</button>
+          <button data-action="team-down" data-i="${i}" ${i === state.teams.length - 1 ? 'disabled' : ''} title="Rank lower">↓</button>
+          <button data-action="team-rename" data-i="${i}" title="Rename">✎</button>
+          <button data-action="team-delete" data-i="${i}" class="danger" title="Delete team">🗑</button>
+        </div></div>
+      <div class="cap"><div class="bar"><span class="${full ? 'full' : ''}" style="width:${n / MAX * 100}%"></span></div>
+        <b>${n}/${MAX}</b>${full ? ' · full' : ` · ${MAX - n} open`}</div>
+      <div class="team-stats"><div><b>${n}</b><span>Members</span></div><div><b>${fmt(teamAvg)}</b><span>Avg place</span></div><div><b>${fmt(best)}</b><span>Best place</span></div></div>
+      <ul class="members">${t.members.slice().sort(byScore).map(m => memberLi(m, by.get(key(m)), i)).join('') || `<li class="empty">${emptyState('🧑‍🔬', 'No members yet', 'Add students below.')}</li>`}</ul>
+      <form class="add-member" data-i="${i}">
+        <input list="studentList" placeholder="${full ? `Team is full (${MAX}/${MAX})` : 'Add member…'}" ${full ? 'disabled' : ''}>
+        <button ${full ? 'disabled' : ''}>Add</button>
+      </form></div>`;
+  });
+  const un = [...known.values()].filter(n => teamIndexOf(key(n)) < 0).sort(byScore);
+  if (!state.teams.length && !un.length) {
+    $('#teamsGrid').innerHTML = `<div class="card getting-started">
+      <div class="big">📤</div>
+      <h3>No teams yet</h3>
+      <p>Upload your results CSV on the Results tab — Team 1, Team 2, … and every student on them are filled in here automatically.</p>
+      <button class="primary" data-action="goto-upload">Upload results</button>
+      <div class="small muted" style="margin-top:14px">Or create a team and add students yourself using the boxes above.</div>
+    </div>`;
+    return;
+  }
+  cards.push(`<div class="card unassigned">
+    <div class="team-head"><h3>Unassigned students</h3><span class="muted small" style="margin-left:auto">${un.length}</span></div>
+    <ul class="members">${un.map(m => memberLi(m, by.get(key(m)), -1, !by.has(key(m)))).join('') || '<li class="empty">Everyone is on a team</li>'}</ul>
+    ${state.teams.length ? '' : '<div class="small muted">Create a team above to start assigning students.</div>'}</div>`);
+  $('#teamsGrid').innerHTML = cards.join('');
+}
+
+/* ---------- SUGGESTIONS tab ----------
+   Rosters are capped at 15, so nobody simply "moves up": a stronger student can only go up by
+   swapping places with someone (or through a chain across three teams). The person coming in
+   takes over the events of the person they replace, so a move is only suggested when they've
+   already done those events, or would only need to pick up a few new ones (setting below).
+   Performance is compared as a percentile of the field (place ÷ teams at that tournament), so a
+   34th of 175 and a 41st of 229 are comparable. */
+const NEW_EVENT_PENALTY = 10;   // percentile points added for an event the student has never done
+const NEW_EVENT_COST = 6;       // extra cost per new event when ranking suggestions
+const MAX_OPTIONS = 25;         // how many options to list
+const H2H_POINTS = 8;          // percentile points per net head-to-head win over the person being replaced (capped at ±4)
+
+function eventSizes() {
+  const g = new Map();
+  state.results.forEach(r => { if (!r.student) return; const k = [r.tournament, r.event, key(r.team), r.place].join('\u0001'); g.set(k, (g.get(k) || 0) + 1); });
+  const size = new Map();
+  for (const [k, n] of g) { const e = k.split('\u0001')[1]; size.set(e, Math.min(3, Math.max(size.get(e) || 1, n))); }
+  return size;
+}
+
+function computeSuggestions(margin, maxNew, explainK) {
+  const { by } = statsFrom(state.results);
+  const known = knownStudents();
+  const T = state.teams.length;
+  const tiers = state.teams.map(t => t.members.map(key));
+  const weight = i => T - i;                                  // higher-ranked teams matter more
+  const evs = k => lineupEventsOf(k) || by.get(k)?.events || new Set();   // current lineup first, else history
+  const ownCache = new Map(), fillCache = new Map();
+  // how student y currently does in their own events (avg percentile, lower is better)
+  const guess = s => Math.max(s.score, avg(s.pcts)) + NEW_EVENT_PENALTY;          // cautious guess for an untried event
+  const own = y => {
+    if (!ownCache.has(y)) { const s = by.get(y); ownCache.set(y, avg([...evs(y)].map(e => s.ev.has(e) ? s.ev.get(e) : guess(s)))); }
+    return ownCache.get(y);
+  };
+  // how student x would do taking over y's events, and which of those are new to x
+  const fill = (x, y) => {
+    const id = x + '\u0001' + y;
+    if (!fillCache.has(id)) {
+      const sx = by.get(x), E = [...evs(y)], fresh = [];
+      const mine = evs(x);
+      const ps = E.map(e => { if (sx.ev.has(e)) return sx.ev.get(e); if (!mine.has(e)) fresh.push(e); return guess(sx); });
+      fillCache.set(id, { E, fresh, avgPct: avg(ps) });
+    }
+    return fillCache.get(id);
+  };
+  // head-to-head: same tournament, same event, both on one of your teams — whose team placed better?
+  const placeAt = new Map();
+  for (const r of state.results) {
+    if (!r.student) continue;
+    const k = key(r.student); if (!placeAt.has(k)) placeAt.set(k, new Map());
+    const id = r.tournament + '\u0001' + r.event, m = placeAt.get(k);
+    if (!m.has(id) || r.place < m.get(id)) m.set(id, r.place);
+  }
+  const h2hCache = new Map();
+  const h2h = (x, y) => {
+    const id = x + '\u0001' + y;
+    if (!h2hCache.has(id)) {
+      const mx = placeAt.get(x) || new Map(), my = placeAt.get(y) || new Map(), games = [];
+      for (const [ev, px] of mx) if (my.has(ev)) { const py = my.get(ev); if (px !== py) games.push({ t: ev.split('\u0001')[0], e: ev.split('\u0001')[1], px, py }); }
+      h2hCache.set(id, { w: games.filter(g => g.px < g.py).length, l: games.filter(g => g.px > g.py).length, games });
+    }
+    return h2hCache.get(id);
+  };
+  const move = (k, from, to, takes) => {
+    const f = fill(k, takes), h = h2h(k, takes);
+    return { k, from, to, takes, E: f.E, fresh: f.fresh, h2h: h, gain: own(takes) - f.avgPct };
+  };
+  // beating the person you'd replace is direct evidence, counted once per move up (not cancelled by the move down)
+  const h2hBonus = m => H2H_POINTS * Math.max(-4, Math.min(4, m.h2h.w - m.h2h.l));
+  // moving up only has to be an improvement; a lost head-to-head lowers the score and is flagged, not blocked
+  const upOK = m => m.gain + h2hBonus(m) > 0 && m.fresh.length <= maxNew;
+  const lostH2H = m => m.h2h.l > m.h2h.w;
+
+  if (explainK !== undefined) {
+    // every swap that would take this student up one or more teams, and the first thing that blocks it
+    const a = explainK, j = tiers.findIndex(t => t.includes(a));
+    if (j < 0) return { error: 'isn’t on any team yet' };
+    if (!by.has(a)) return { error: 'has no results yet, so there’s nothing to compare' };
+    if (!evs(a).size) return { error: 'has no events in the lineup' };
+    if (j === 0) return { error: `is already on ${state.teams[0].name}, the top team` };
+    const rows = [];
+    for (let i = 0; i < j; i++) for (const b of tiers[i]) {
+      if (!by.has(b)) { rows.push({ b, i, score: -1e9, why: 'has no results to compare against' }); continue; }
+      const up = move(a, j, i, b), down = move(b, i, j, a), bonus = h2hBonus(up);
+      const total = weight(i) * (up.gain + bonus) + weight(j) * down.gain - NEW_EVENT_COST * (up.fresh.length + down.fresh.length);
+      let why = null;
+      const A = known.get(a).split(' ')[0];
+      if (up.fresh.length > maxNew) why = `${A} would have to pick up ${up.fresh.length} new event${up.fresh.length > 1 ? 's' : ''} (${up.fresh.join(', ')}) — you allow ${maxNew}`;
+      else if (up.gain + bonus <= 0) why = `${A} isn’t better in ${known.get(b)}’s events: about ${pctLabel(own(b) - up.gain)} vs ${known.get(b)}’s ${pctLabel(own(b))}`;
+      else if (down.fresh.length > maxNew) why = `${known.get(b)} would have to pick up ${down.fresh.length} new events (${down.fresh.join(', ')}) to take their spot — you allow ${maxNew}`;
+      else if (total <= margin) why = `${state.teams[i].name} would gain ${pts(up.gain + bonus)} but ${state.teams[j].name} would lose ${pts(-down.gain)}, so overall it doesn’t pay off`;
+      rows.push({ b, i, up, down, bonus, total, score: total - (why ? 1000 : 0), why });
+    }
+    rows.sort((x, y) => y.score - x.score);
+    return { team: j, rows };
+  }
+  // Options, not orders: collect every swap / chain that looks reasonable, rank them, and let the coach pick.
+  // Options can overlap (the same person in several); applying one refreshes the rest.
+  const cands = [];
+  const pool = i => tiers[i].filter(k => by.has(k) && evs(k).size);
+  // every new event someone has to learn costs a little, so moves that fit existing events rank first
+  const consider = s => {
+    s.total -= NEW_EVENT_COST * s.moves.reduce((n, m) => n + m.fresh.length, 0);
+    s.warn = s.moves.filter((m, x) => x === 0 && lostH2H(m)).map(m => `${known.get(m.takes)}’s team beat ${known.get(m.k)}’s head-to-head ${m.h2h.l}–${m.h2h.w}`);
+    if (s.total > margin) cands.push(s);
+  };
+  // 1) straight swaps between two teams
+  for (let i = 0; i < T; i++) for (let j = i + 1; j < T; j++) {
+    const P = pool(i), Q = pool(j);
+    for (const b of P) for (const a of Q) {
+      const up = move(a, j, i, b); if (!upOK(up)) continue;
+      const down = move(b, i, j, a); if (down.fresh.length > maxNew) continue;
+      consider({ kind: 'swap', moves: [up, down], total: weight(i) * (up.gain + h2hBonus(up)) + weight(j) * down.gain });
+    }
+  }
+  // 2) chain swaps across three teams: a (low) → top in b's spot, b → middle in c's spot, c → low in a's spot
+  for (let i = 0; i < T; i++) for (let j = i + 1; j < T; j++) for (let l = j + 1; l < T; l++) {
+    const A = pool(l), B = pool(i), C = pool(j);
+    for (const a of A) for (const b of B) {
+      const m1 = move(a, l, i, b); if (!upOK(m1)) continue;
+      for (const c of C) {
+        const m2 = move(b, i, j, c); if (m2.fresh.length > maxNew || lostH2H(m2)) continue;
+        const m3 = move(c, j, l, a); if (m3.fresh.length > maxNew) continue;
+        // a chain disturbs three teams, so it has to beat a plain swap by a bit
+        consider({ kind: 'chain', moves: [m1, m2, m3], total: weight(i) * (m1.gain + h2hBonus(m1)) + weight(j) * m2.gain + weight(l) * m3.gain - Math.max(margin, 5) });
+      }
+    }
+  }
+  cands.sort((x, y) => y.total - x.total);
+  // keep the list varied: each person shows up in at most 3 options
+  const seen = new Map(), out = [];
+  for (const s of cands) {
+    if (out.length >= MAX_OPTIONS) break;
+    if (s.moves.some(m => (seen.get(m.k) || 0) >= 3)) continue;
+    s.moves.forEach(m => seen.set(m.k, (seen.get(m.k) || 0) + 1));
+    out.push(s);
+  }
+
+  // 3) open roster spots: only add an unassigned student who already does an event the team is short on
+  const sizes = eventSizes();
+  const assigned = new Set(tiers.flat());
+  const free = [...known.keys()].filter(k => !assigned.has(k) && by.has(k)).sort((x, y) => by.get(x).score - by.get(y).score);
+  for (let i = 0; i < T; i++) for (const x of free) {
+    if (tiers[i].length >= MAX) break;
+    if (assigned.has(x)) continue;
+    const open = [...evs(x)].filter(e => tiers[i].filter(m => evs(m).has(e)).length < (sizes.get(e) || 2));
+    if (!open.length) continue;
+    tiers[i].push(x); assigned.add(x);
+    out.push({ kind: 'add', moves: [{ k: x, from: -1, to: i, open }], total: 0 });
+  }
+  out.forEach(s => s.moves.forEach(m => { m.name = known.get(m.k); if (m.takes) m.takesName = known.get(m.takes); }));
+  return out;
+}
+
+function applySuggestion(s) {
+  // every move must still start where the suggestion expects
+  for (const m of s.moves) if (teamIndexOf(m.k) !== m.from) return false;
+  if (s.kind === 'add') {
+    const m = s.moves[0]; if (!addTo(m.name, m.to)) return false;
+    const t = state.teams[m.to]; t.events ||= {};
+    m.open.forEach(e => { t.events[e] = [...(t.events[e] || []), m.name]; });
+    return true;
+  }
+  // the person moving in takes over the events of the person they replace
+  s.moves.forEach(m => { const t = state.teams[m.to]; for (const e of Object.keys(t.events || {}))
+    t.events[e] = t.events[e].map(n => key(n) === key(m.takesName) ? m.name : n); });
+  s.moves.forEach(m => { removeFromAll(m.k, true); remember(m.name); });
+  s.moves.forEach(m => state.teams[m.to].members.push(m.name));
+  return true;
+}
+
+const teamNameAt = i => i < 0 ? '' : state.teams[i]?.name || '';
+const pts = g => `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}`;
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function h2hLine(m) {
+  const h = m.h2h; if (!h || !h.games.length || h.w <= h.l) return '';     // shown on the person moving up
+  const first = m.name.split(' ')[0], other = m.takesName.split(' ')[0];
+  const ex = h.games.slice(0, 3).map(g => `${esc(g.e)} (${esc(g.t)}): <b class="${g.px < g.py ? 'w' : 'l'}">${ordinal(g.px)}</b> vs ${ordinal(g.py)}`).join(' · ');
+  return `<div class="h2h" title="Same event at the same tournament, on different teams">Head-to-head vs ${esc(other)}: ${esc(first)}'s team won <b class="w">${h.w}</b>, lost <b class="l">${h.l}</b> — ${ex}${h.games.length > 3 ? ' …' : ''}</div>`;
+}
+function moveRow(m) {
+  const head = `${avatar(m.name)}<div class="mv-main"><div class="mv-line"><b>${esc(m.name)}</b>
+    ${m.from < 0 ? '<span class="tag none">unassigned</span>' : teamPill(teamNameAt(m.from))}<span class="arrow">→</span>${teamPill(teamNameAt(m.to))}`;
+  if (m.open) return `<div class="mv">${head}</div>
+    <div class="mv-sub">Fills open spots in: ${m.open.map(e => `<span class="ev">${esc(e)}</span>`).join('')}</div></div></div>`;
+  return `<div class="mv">${head}<span class="muted small">replaces ${esc(m.takesName)}</span></div>
+    <div class="mv-sub">${m.E.map(e => m.fresh.includes(e) ? `<span class="ev new" title="New event for ${esc(m.name)}">${esc(e)} · new</span>` : `<span class="ev">${esc(e)}</span>`).join('')}</div>${h2hLine(m)}</div>
+    <div class="delta ${m.gain >= 0 ? 'pos' : 'neg'}" title="Change for ${esc(teamNameAt(m.to))} in these events, in percentile points">${pts(m.gain)}<span>${esc(teamNameAt(m.to))}</span></div></div>`;
+}
+function suggestionCard(s, i) {
+  const n = s.moves.map(m => `<b>${esc(m.name)}</b>`);
+  const title = s.kind === 'add' ? `Add ${n[0]} to ${esc(teamNameAt(s.moves[0].to))}`
+    : s.kind === 'swap' ? `Swap ${n[0]} ⇄ ${n[1]}`
+    : `Chain swap: ${n[0]} → ${n[1]} → ${n[2]}`;
+  const icon = s.kind === 'add' ? ['add', '+'] : s.kind === 'swap' ? ['swap', '⇄'] : ['up', '⟳'];
+  const fresh = s.moves.reduce((a, m) => a + (m.fresh?.length || 0), 0);
+  const sub = s.kind === 'add' ? 'Team has an open roster spot and is short on these events.'
+    : `Each student takes over the events of the person they replace${fresh ? ` · ${fresh} new event${fresh > 1 ? 's' : ''} to learn` : ' · no new events needed'}.`;
+  const str = s.kind === 'add' ? null : s.total >= 120 ? ['strong', 'Strong option'] : s.total >= 40 ? ['good', 'Good option'] : ['maybe', 'Worth a look'];
+  const warn = (s.warn || []).map(w => `<div class="sugg-warn">⚠ ${esc(w)}</div>`).join('');
+  return `<div class="sugg"><div class="icon ${icon[0]}">${icon[1]}</div>
+    <div class="body"><div><span class="opt-n">Option ${i + 1}</span>${str ? `<span class="strength ${str[0]}">${str[1]}</span>` : ''}</div><div>${title}</div><div class="small muted">${sub}</div>${warn}<div class="moves">${s.moves.map(moveRow).join('')}</div></div>
+    <button data-action="apply" data-i="${i}">Apply</button></div>`;
+}
+
+function renderWhy() {
+  const box = $('#whyOut'), q = key($('#whyName').value || '');
+  if (!q) { box.innerHTML = ''; return; }
+  const known = knownStudents();
+  let k = known.has(q) ? q : null;
+  if (!k) { const hits = [...known.keys()].filter(x => x.includes(q) || x.split(' ').some(w => w.startsWith(q))); if (hits.length === 1) k = hits[0];
+    else { box.innerHTML = hits.length ? `<div class="small muted">Which one? ${hits.slice(0, 8).map(h => `<button class="chip" data-action="why-pick" data-n="${esc(known.get(h))}">${esc(known.get(h))}</button>`).join(' ')}</div>` : '<div class="small muted">No student by that name.</div>'; return; } }
+  const name = known.get(k), first = name.split(' ')[0];
+  const margin = Math.max(0, parseFloat($('#margin').value) || 0), maxNew = Math.max(0, parseInt($('#maxNew').value) || 0);
+  const inSugg = currentSuggestions.find(s => s.moves.some(m => m.k === k && (m.from < 0 || m.to < m.from)));
+  if (inSugg) { box.innerHTML = `<div class="hint">${esc(name)} is already in option ${currentSuggestions.indexOf(inSugg) + 1} above.</div>`; return; }
+  const r = computeSuggestions(margin, maxNew, k);
+  if (r.error) { box.innerHTML = `<div class="hint"><b>${esc(name)}</b> ${r.error}.</div>`; return; }
+  const ok = r.rows.filter(x => !x.why);
+  const top = r.rows.slice(0, 6);
+  box.innerHTML = `<div class="hint">${ok.length
+      ? `A swap for <b>${esc(name)}</b> does work (with ${esc(known.get(ok[0].b))}), but it didn’t make the list — other options scored higher or already use the people involved. Apply some of those and the list will refresh.`
+      : `<b>${esc(name)}</b> (${esc(state.teams[r.team].name)}) has no swap that passes the checks. The closest ones and what blocks each:`}</div>
+    <ul class="why-list">${top.map(x => `<li>${teamPill(state.teams[x.i].name)} swap with <b>${esc(known.get(x.b))}</b> — ${x.why ? esc(x.why) : '<b class="w">would work</b>'}
+      ${x.up && x.up.h2h.games.length ? `<div class="h2h">Head-to-head: ${esc(first)}’s team won <b class="w">${x.up.h2h.w}</b>, lost <b class="l">${x.up.h2h.l}</b></div>` : ''}</li>`).join('')}</ul>
+    <div class="small muted">Change “New events allowed per person” or “Min. improvement” above to loosen the checks.</div>`;
+}
+
+let currentSuggestions = [];
+function renderSuggest() {
+  const margin = Math.max(0, parseFloat($('#margin').value) || 0);
+  const maxNew = Math.max(0, parseInt($('#maxNew').value) || 0);
+  if (!state.teams.length) {
+    currentSuggestions = [];
+    $('#suggList').innerHTML = emptyState('🛡️', 'No teams yet', 'Create at least one team on the Teams tab first.');
+  } else if (!state.results.length) {
+    currentSuggestions = [];
+    $('#suggList').innerHTML = emptyState('📤', 'No results yet', 'Upload results so suggestions can be based on performance.');
+  } else {
+    currentSuggestions = computeSuggestions(margin, maxNew);
+    $('#suggList').innerHTML = currentSuggestions.length
+      ? currentSuggestions.map(suggestionCard).join('')
+      : emptyState('✅', 'No moves worth making', 'No swap clears your thresholds with events that fit. Try allowing more new events or a lower minimum improvement.');
+  }
+  $('#applyAll').disabled = !currentSuggestions.length;
+
+  // coverage
+  const events = [...new Set(state.results.map(r => r.event))].sort();
+  const evBy = new Map();
+  state.results.forEach(r => { const k = key(r.student); if (!evBy.has(k)) evBy.set(k, new Set()); evBy.get(k).add(r.event); });
+  $('#coverage').innerHTML = !state.teams.length || !events.length ? '<div class="empty">Needs teams and results.</div>' :
+    state.teams.map((t, i) => {
+      const cov = new Set(); t.members.forEach(m => (evBy.get(key(m)) || []).forEach(e => cov.add(e)));
+      const miss = events.filter(e => !cov.has(e));
+      return `<div class="coverage-team"><span class="tag" style="--h:${teamHue(i)};margin:0;font-size:15px">${esc(t.name)}</span> <span class="small muted" style="margin-left:8px">${events.length - miss.length}/${events.length} events covered</span>
+        <div class="cov-bar"><span style="width:${(events.length - miss.length) / events.length * 100}%"></span></div>
+        <div class="chips">${miss.length ? miss.map(e => `<span class="chip">${esc(e)}</span>`).join('') : '<span class="chip ok">All events covered</span>'}</div></div>`;
+    }).join('');
+
+  // ranking
+  const { by } = statsFrom(state.results);
+  const ordered = [...by.values()].sort((a, b) => a.score - b.score);
+  const rows = ordered.map((s, i) => ({ ...s, rank: i + 1, team: studentTeam(s.k) }));
+  $('#rankingTable').innerHTML = tableHTML('ranking', [
+    { k: 'rank', label: '#', num: true, html: r => r.rank <= 3 ? `<span class="medal">${['🥇', '🥈', '🥉'][r.rank - 1]}</span>` : r.rank },
+    { k: 'name', label: 'Student', html: r => person(r.name) },
+    { k: 'team', label: 'Current team', html: r => teamTag(r.k) },
+    { k: 'n', label: 'Results', num: true }, { k: 'avg', label: 'Avg place', num: true },
+    { k: 'best', label: 'Best', num: true, html: r => placeBadge(r.best) },
+    { k: 'top3', label: 'Top‑3', num: true }, { k: 'score', label: 'Score', num: true, html: r => pctLabel(r.score) },
+  ], rows);
+}
+
+/* =====================================================================
+   FULL TOURNAMENT RESULTS → YOUR TEAMS
+   1. Setup: school name, number of teams, who does each event (lineup)
+   2. Upload the full, unorganized results for the whole tournament
+   3. Your teams are found in it; their placements are saved with the
+      students from the lineup. Every other school is ignored.
+   ===================================================================== */
+const SKIP_COL = /rank|total|score|points|#|number|^no\.?$|^id$|state|division|grade|^place$|tier|bonus|penalt|^seed/i;
+const isNumCell = v => /^\d+(\.\d+)?\s*\*?$/.test(clean(v));
+
+function parseFullResults(rows, fileName) {
+  const hr = rows.findIndex((r, i) => i < 20 && r.filter(v => clean(v)).length >= 3);
+  if (hr < 0) throw new Error('could not find a header row');
+  const head = rows[hr].map(clean), lh = head.map(x => x.toLowerCase());
+  const data = rows.slice(hr + 1).filter(r => r.some(v => clean(v)));
+  const title = rows.slice(0, hr).map(r => r.map(clean).find(Boolean)).find(Boolean);
+  const teams = new Map();                       // label -> Map(event -> place)
+  const put = (label, ev, p) => { if (!teams.has(label)) teams.set(label, new Map()); const m = teams.get(label); if (!m.has(ev) || p < m.get(ev)) m.set(ev, p); };
+  const evCol = lh.findIndex(x => /event/.test(x)), plCol = lh.findIndex(x => /place|rank|position|result/.test(x));
+  if (evCol >= 0 && plCol >= 0) {
+    // long format: one row per (team, event)
+    const labelCols = head.map((_, i) => i).filter(i => i !== evCol && i !== plCol && head[i] && !SKIP_COL.test(lh[i]));
+    for (const r of data) {
+      const ev = clean(r[evCol]), label = labelCols.map(i => clean(r[i])).filter(Boolean).join(' · ');
+      if (ev && label && isNumCell(r[plCol])) put(label, ev, parsePlace(r[plCol]));
+    }
+  } else {
+    // wide format: one row per team, one column per event
+    const ratio = i => { const v = data.map(r => clean(r[i])).filter(Boolean); return v.length ? v.filter(isNumCell).length / v.length : 0; };
+    const cols = head.map((_, i) => i).filter(i => head[i] && !SKIP_COL.test(lh[i]));
+    const eventCols = cols.filter(i => ratio(i) >= 0.6);
+    const labelCols = cols.filter(i => !eventCols.includes(i));
+    if (eventCols.length < 2 || !labelCols.length) throw new Error('could not find team and event columns');
+    for (const r of data) {
+      const label = labelCols.map(i => clean(r[i])).filter(Boolean).join(' · ');
+      if (!label) continue;
+      for (const i of eventCols) if (isNumCell(r[i])) put(label, head[i], parsePlace(r[i]));
+    }
+  }
+  if (teams.size < 2) throw new Error('found fewer than 2 teams');
+  const events = [...new Set([...teams.values()].flatMap(m => [...m.keys()]))];
+  return { id: uid(), tournament: title || fileName.replace(/\.csv$/i, ''), field: teams.size, events, teams, labels: [...teams.keys()] };
+}
+
+// find your school's teams among all the labels, ordered A, B, C… / 1, 2, 3…
+const normSchool = s => key(s).replace(/\b(high school|middle school|junior high|hs|ms|jh|school|academy|the|of)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+function matchSchool(labels, school) {
+  const sch = normSchool(school);
+  if (!sch) return [];
+  const tag = l => { const m = clean(l).match(/(?:\bteam\s*|\b|\()([a-z]|\d{1,2})\)?\s*$/i); if (!m) return 999; const t = m[1].toLowerCase(); return /\d/.test(t) ? +t : t.charCodeAt(0) - 96; };
+  return labels.map((l, i) => ({ l, i })).filter(x => normSchool(x.l).includes(sch))
+    .sort((a, b) => tag(a.l) - tag(b.l) || a.i - b.i).map(x => x.l);
+}
+
+/* ---------- lineup: who does each event, per team ---------- */
+const splitNames = v => String(v ?? '').split(/\s*[|;,&]\s*|\s+and\s+/i).map(clean).filter(n => n && !NA_CELL.test(n));
+const teamPeople = t => { const m = new Map(); Object.values(t.events || {}).flat().forEach(n => m.set(key(n), n)); return [...m.values()]; };
+const snapshotLineup = () => Object.fromEntries(state.teams.map(t => [t.name, JSON.parse(JSON.stringify(t.events || {}))]));
+function lineupEventsOf(k) {
+  const i = teamIndexOf(k); if (i < 0) return null;
+  const E = Object.entries(state.teams[i].events || {}).filter(([, ns]) => ns.some(n => key(n) === k)).map(([e]) => e);
+  return E.length ? new Set(E) : null;
+}
+function allLineupEvents() {
+  const s = new Set(state.lineupEvents || []);
+  state.teams.forEach(t => Object.keys(t.events || {}).forEach(e => s.add(e)));
+  (state.allEvents || []).forEach(e => s.add(e));
+  return [...s].sort((a, b) => a.localeCompare(b));
+}
+// set who does an event on a team; returns an error message or ''
+function setLineup(ti, event, names) {
+  const t = state.teams[ti]; t.events ||= {};
+  for (const n of names) {
+    const j = state.teams.findIndex((o, oj) => oj !== ti && teamPeople(o).some(p => key(p) === key(n)));
+    if (j >= 0) return `${n} is already in ${state.teams[j].name}'s lineup`;
+  }
+  const others = Object.entries(t.events).filter(([e]) => e !== event).flatMap(([, ns]) => ns);
+  const people = new Set([...others, ...names].map(key));
+  if (people.size > MAX) return `${t.name} would have ${people.size} people — the limit is ${MAX}`;
+  if (names.length) t.events[event] = names; else delete t.events[event];
+  for (const n of names) if (teamIndexOf(key(n)) !== ti) {
+    if (t.members.length >= MAX && !t.members.some(m => key(m) === key(n))) return `${t.name} is full (${MAX}/${MAX})`;
+    removeFromAll(key(n), true); t.members.push(n); remember(n);
+  }
+  return '';
+}
+function parseLineupCSV(rows) {
+  const h = rows[0].map(x => clean(x).toLowerCase());
+  // long format needs a plain “Team” column; headers like “Team 1”, “Team 2” mean the matrix format
+  const teamCol = h.findIndex(x => /^(team|team name|team #|team number)$/.test(x)), evCol = h.findIndex(x => /event/.test(x));
+  const out = [];
+  if (teamCol >= 0 && evCol >= 0) {             // Team, Event, Student 1, Student 2, …
+    const nameCols = h.map((_, i) => i).filter(i => i !== teamCol && i !== evCol);
+    for (const r of rows.slice(1)) {
+      const team = clean(r[teamCol]), event = clean(r[evCol]);
+      if (team && event) out.push({ team, event, names: nameCols.flatMap(i => splitNames(r[i])) });
+    }
+  } else {                                      // Event, Team 1, Team 2, … (names in each cell)
+    const ec = evCol >= 0 ? evCol : 0;
+    const teamCols = h.map((_, i) => i).filter(i => i !== ec && h[i]);
+    for (const r of rows.slice(1)) {
+      const event = clean(r[ec]); if (!event) continue;
+      for (const i of teamCols) out.push({ team: clean(rows[0][i]), event, names: splitNames(r[i]) });
+    }
+  }
+  if (!out.length) throw new Error('no lineup rows found — use the template');
+  return out;
+}
+function applyLineupRows(entries) {
+  const errs = []; let n = 0;
+  for (const { team, event, names } of entries) {
+    let ti = state.teams.findIndex(t => key(t.name) === key(team));
+    if (ti < 0) { state.teams.push({ id: uid(), name: team, members: [], events: {} }); ti = state.teams.length - 1; }
+    const err = setLineup(ti, event, names);
+    if (err) errs.push(`${event}: ${err}`); else n++;
+  }
+  return { n, errs };
+}
+
+/* ---------- placements derived from full results + the lineup at that tournament ---------- */
+function rebuildDerived() {
+  const keep = state.results.filter(r => r.src !== 'full');
+  const out = [];
+  for (const p of state.placements || []) {
+    const names = state.lineupAt?.[p.tournament]?.[p.team]?.[p.event] || [];
+    if (names.length) names.forEach(n => out.push({ student: n, event: p.event, place: p.place, tournament: p.tournament, team: p.team, src: 'full' }));
+    else out.push({ student: '', event: p.event, place: p.place, tournament: p.tournament, team: p.team, src: 'full' });
+  }
+  state.results = keep.concat(out);
+}
+
+/* ---------- pending full-results uploads: match your teams, then import ---------- */
+ui.pending = [];
+function renderPending() {
+  const box = $('#pendingArea');
+  box.innerHTML = ui.pending.map(P => {
+    const school = state.school?.name || '';
+    const matches = matchSchool(P.labels, school);
+    const others = P.labels.filter(l => !matches.includes(l)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const body = !state.teams.length
+      ? `<div class="msg err">Set your school and number of teams in Setup first.</div>
+         <button class="primary" data-action="goto-setup">Open Setup</button>`
+      : `<div class="pm-grid">${state.teams.map((t, i) => `<label class="pm-row">${teamPill(t.name)}
+          <select class="pm-sel" data-i="${i}"><option value="">— not at this tournament —</option>
+            ${matches.length ? `<optgroup label="Matches “${esc(school)}”">${matches.map((l, j) => `<option ${j === i ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>` : ''}
+            <optgroup label="All teams">${others.map(l => `<option>${esc(l)}</option>`).join('')}</optgroup>
+          </select></label>`).join('')}</div>
+        <div class="row" style="margin-top:16px"><button class="primary" data-action="pending-confirm" data-id="${P.id}">Add my teams' placements</button>
+          <button data-action="pending-cancel" data-id="${P.id}">Cancel</button></div>`;
+    return `<div class="pending" data-pending="${P.id}">
+      <div class="row"><h3>🔎 Find your teams</h3><span class="muted small">${P.field} teams · ${P.events.length} events in this file</span></div>
+      <div class="row" style="margin:14px 0">
+        <label class="small muted">Tournament <input class="pm-t" value="${esc(P.tournament)}" style="width:340px;margin-left:6px"></label>
+        <label class="small muted">Your school <input class="pm-school" value="${esc(school)}" placeholder="e.g. Lincoln" style="width:220px;margin-left:6px"></label>
+        <button data-action="pending-find">Find</button>
+      </div>
+      ${school && !matches.length ? `<div class="msg err" style="margin-bottom:12px">No team names contain “${esc(school)}”. Try a shorter part of your school's name.</div>` : ''}
+      ${body}</div>`;
+  }).join('');
+}
+function confirmPending(id) {
+  const P = ui.pending.find(p => p.id === id); if (!P) return;
+  const panel = document.querySelector(`[data-pending="${id}"]`);
+  const tName = clean(panel.querySelector('.pm-t').value) || P.tournament;
+  const picks = [...panel.querySelectorAll('.pm-sel')].map(s => ({ i: +s.dataset.i, label: s.value })).filter(x => x.label);
+  if (!picks.length) return toast('Pick at least one of your teams', true);
+  if (new Set(picks.map(p => p.label)).size !== picks.length) return toast('Two of your teams are matched to the same result row', true);
+  const skip = $('#skipNS').checked; let n = 0, ns = 0;
+  state.placements = (state.placements || []).filter(p => p.tournament !== tName);   // re-importing replaces
+  for (const { i, label } of picks) for (const [event, place] of P.teams.get(label)) {
+    if (skip && place > P.field) { ns++; continue; }
+    state.placements.push({ tournament: tName, team: state.teams[i].name, event, place }); n++;
+  }
+  state.fields = { ...(state.fields || {}), [tName]: P.field };
+  state.allEvents = [...new Set([...(state.allEvents || []), ...P.events])];
+  state.lineupAt = { ...(state.lineupAt || {}), [tName]: snapshotLineup() };
+  rebuildDerived();
+  ui.pending = ui.pending.filter(p => p.id !== id);
+  ui.tourn = tName; setView('sheet');
+  save(); renderAll();
+  const named = state.results.filter(r => r.src === 'full' && r.tournament === tName && r.student).length;
+  $('#uploadStatus').innerHTML = [`✓ ${tName}: ${n} placements for ${picks.length} of your teams (out of ${P.field} teams)`,
+    ns ? `Skipped ${ns} no-show / DQ scores` : '',
+    named ? '' : 'No students attached yet — fill in “Who does each event” in Setup, then press “Refresh names” above the sheet.']
+    .filter(Boolean).map((t, j) => `<div class="msg ${j ? 'info' : 'ok'}">${esc(t)}</div>`).join('');
+  toast(`Added ${n} placements`);
+}
+
+/* ---------- SETUP tab ---------- */
+function renderSetup() {
+  $('#schoolName').value = state.school?.name || '';
+  $('#teamCount').value = String(Math.max(1, Math.min(10, state.teams.length || 2)));
+  const evs = allLineupEvents();
+  if (!state.teams.length) { $('#lineupTable').innerHTML = emptyState('🏫', 'No teams yet', 'Save your school and number of teams above first.'); return; }
+  const head = `<tr><th>Event</th>${state.teams.map((t, i) => { const n = teamPeople(t).length;
+    return `<th>${teamPill(t.name)} <span class="cnt ${n > MAX ? 'bad' : n === MAX ? 'full' : ''}">${n}/${MAX}</span></th>`; }).join('')}<th></th></tr>`;
+  const body = evs.length ? evs.map(e => `<tr><td class="ev-name">${esc(e)}</td>${state.teams.map((t, i) =>
+    `<td><input class="lu" data-i="${i}" data-event="${esc(e)}" value="${esc((t.events?.[e] || []).join(', '))}" placeholder="—"></td>`).join('')}
+    <td><button class="x" title="Remove event" data-action="lineup-del" data-event="${esc(e)}">×</button></td></tr>`).join('')
+    : `<tr><td colspan="${state.teams.length + 2}">${emptyState('🧪', 'No events yet', 'Add events below, upload a lineup CSV, or upload tournament results (their events show up here).')}</td></tr>`;
+  $('#lineupTable').innerHTML = `<table class="lineup"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+
+/* ---------- Team sheet view (Results tab) ---------- */
+function sheetHTML() {
+  const tourns = [...new Set(state.results.map(r => r.tournament))];
+  if (!tourns.length) return null;
+  const t = ui.tourn || tourns[tourns.length - 1];
+  const fields = fieldSizes();
+  const rows = state.results.filter(r => r.tournament === t);
+  const ours = state.teams.map(x => x.name).filter(n => rows.some(r => key(resultTeam(r)) === key(n)));
+  const teams = ours.length ? ours : [...new Set(rows.map(resultTeam).filter(Boolean))];
+  const cells = new Map();
+  for (const r of rows) {
+    const team = resultTeam(r); if (!teams.some(x => key(x) === key(team))) continue;
+    const id = r.event + '\u0001' + key(team);
+    if (!cells.has(id)) cells.set(id, { place: r.place, names: [] });
+    const c = cells.get(id); c.place = Math.min(c.place, r.place); if (r.student) c.names.push(r.student);
+  }
+  // each event row lists your teams from best place to worst, not in team-number order
+  const events = [...new Set(rows.map(r => r.event))];
+  const data = events.map(e => {
+    const o = { event: e, ranked: teams.map(tm => ({ tm, c: cells.get(e + '\u0001' + key(tm)) })).filter(x => x.c).sort((a, b) => a.c.place - b.c.place) };
+    teams.forEach(tm => { o['t:' + tm] = cells.get(e + '\u0001' + key(tm))?.place ?? null; });
+    o.ranked.forEach((x, i) => { o['r:' + i] = x.c.place; });
+    return o;
+  }).filter(o => o.ranked.length);
+  const cell = (o, i) => { const x = o.ranked[i]; if (!x) return '<span class="muted">—</span>';
+    return `<div class="sc">${teamPill(x.tm)}${placeBadge(x.c.place)}<span class="of">/ ${fields.get(t)}</span></div><div class="sc-names">${x.c.names.length ? x.c.names.map(esc).join(', ') : '<span class="muted">no names</span>'}</div>`; };
+  const ORD = ['Best', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
+  const totals = teams.map(tm => { const ps = data.map(o => o['t:' + tm]).filter(p => p != null); return `${teamPill(tm)} <b>${ps.reduce((a, b) => a + b, 0)}</b> pts · ${ps.length} events`; });
+  const fromFull = (state.placements || []).some(p => p.tournament === t);
+  return `<div class="sheet-bar"><b>${esc(t)}</b><span class="muted small">${fields.get(t)} teams competing</span>
+      ${fromFull ? `<button data-action="relink" data-t="${esc(t)}" title="Use the current “Who does each event” lineup for this tournament">↻ Refresh names</button>` : ''}
+      <div class="sheet-totals">${totals.map(x => `<span>${x}</span>`).join('')}</div></div>` +
+    tableHTML('sheet', [{ k: 'event', label: 'Event', html: o => `<span class="ev-name">${esc(o.event)}</span>` },
+      ...teams.map((tm, i) => ({ k: 'r:' + i, label: ORD[i] || `${i + 1}th`, num: true, html: o => cell(o, i) }))], data);
+}
+
+/* ---------- lineup from (almost) any text ----------
+   Accepts plain lists, per-person lists, spreadsheet cells pasted as text, CSV files and the
+   old team-sheet layout. Event names can be abbreviated; they're matched to known events. */
+const SCIOLY_EVENTS = ['Air Trajectory', 'Anatomy and Physiology', 'Astronomy', 'Boomilever', 'Botany', 'Bungee Drop', 'Chemistry Lab',
+  'Circuit Lab', 'Codebusters', 'Designer Genes', 'Disease Detectives', 'Dynamic Planet', 'Ecology', 'Electric Vehicle', 'Engineering CAD',
+  'Entomology', 'Experimental Design', 'Forensics', 'Fossils', 'Geologic Mapping', 'Helicopter', 'Hovercraft', 'Machines', 'Materials Science',
+  'Meteorology', 'Microbe Mission', 'Mission Possible', 'Optics', 'Ping Pong Parachute', 'Protein Modeling', 'Remote Sensing', 'Robot Tour', 'Rocks and Minerals', 'Scrambler',
+  'Thermodynamics', 'Tower', 'Water Quality', 'Wind Power', 'Wright Stuff', 'Write It Do It'];
+const EVENT_ALIASES = {
+  'ap': 'Anatomy and Physiology', 'a and p': 'Anatomy and Physiology', 'anat': 'Anatomy and Physiology', 'anatomy': 'Anatomy and Physiology',
+  'astro': 'Astronomy', 'chem': 'Chemistry Lab', 'chem lab': 'Chemistry Lab', 'circuit': 'Circuit Lab', 'circuits': 'Circuit Lab',
+  'code': 'Codebusters', 'codebuster': 'Codebusters', 'cb': 'Codebusters', 'dg': 'Designer Genes', 'genes': 'Designer Genes',
+  'dd': 'Disease Detectives', 'disease': 'Disease Detectives', 'dp': 'Dynamic Planet', 'dynamic': 'Dynamic Planet', 'ecad': 'Engineering CAD',
+  'cad': 'Engineering CAD', 'e cad': 'Engineering CAD', 'ev': 'Electric Vehicle', 'xd': 'Experimental Design', 'expd': 'Experimental Design',
+  'exp d': 'Experimental Design', 'exp design': 'Experimental Design', 'foren': 'Forensics', 'heli': 'Helicopter', 'hover': 'Hovercraft',
+  'matsci': 'Materials Science', 'mat sci': 'Materials Science', 'pm': 'Protein Modeling', 'protein': 'Protein Modeling', 'rs': 'Remote Sensing',
+  'remote': 'Remote Sensing', 'rm': 'Rocks and Minerals', 'r and m': 'Rocks and Minerals', 'rocks': 'Rocks and Minerals', 'thermo': 'Thermodynamics',
+  'widi': 'Write It Do It', 'wq': 'Water Quality', 'robot': 'Robot Tour', 'ento': 'Entomology', 'bungee': 'Bungee Drop', 'gm': 'Geologic Mapping',
+  'meteo': 'Meteorology', 'micro': 'Microbe Mission', 'wind': 'Wind Power', 'boomi': 'Boomilever', 'at': 'Air Trajectory',
+  'mp': 'Mission Possible', 'ppp': 'Ping Pong Parachute', 'ping pong': 'Ping Pong Parachute', 'ws': 'Wright Stuff', 'wright': 'Wright Stuff',
+};
+const normEv = s => key(s).replace(/&/g, ' and ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+function eventCatalog() {
+  const m = new Map();
+  [...allLineupEvents(), ...SCIOLY_EVENTS].forEach(e => { const n = normEv(e); if (!m.has(n)) m.set(n, e); });   // your own spelling wins
+  return m;
+}
+function matchEvent(raw, cat) {
+  const n = normEv(raw); if (!n || n.length < 2) return null;
+  if (cat.has(n)) return cat.get(n);
+  const al = EVENT_ALIASES[n] || EVENT_ALIASES[n.replace(/ /g, '')];
+  if (al) return cat.get(normEv(al)) || al;
+  if (n.length >= 4) {
+    const hits = [...cat].filter(([k]) => k.startsWith(n) || k.split(' ').some(w => w.startsWith(n)) || k.includes(n));
+    if (hits.length) return hits[0][1];
+  }
+  const ini = [...cat].filter(([k]) => k.split(' ').filter(w => w !== 'and').map(w => w[0]).join('') === n.replace(/ /g, ''));
+  return ini.length === 1 ? ini[0][1] : null;
+}
+const NUM_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+function matchTeamHeader(raw) {
+  const t = clean(raw.replace(/^[#*>\s-]+/, '').replace(/[:*=\s-]+$/, ''));
+  if (!t || t.length > 40) return null;
+  const own = state.teams.find(x => key(x.name) === key(t)); if (own) return own.name;
+  let m = t.match(/^(?:team|squad|group)\s*#?\s*(\d{1,2}|[a-z]|one|two|three|four|five|six|seven|eight|nine|ten)$/i) || t.match(/^t(\d{1,2})$/i);
+  if (m) { const v = m[1].toLowerCase(); return 'Team ' + (NUM_WORDS[v] || (/\d/.test(v) ? +v : v.toUpperCase())); }
+  if (/^(varsity|jv|junior varsity|alternates?)$/i.test(t)) return t;
+  return null;
+}
+const splitPeople = v => String(v ?? '').split(/\s*[|;,&\/+]\s*|\s+and\s+/i).map(clean).filter(n => n && !NA_CELL.test(n));
+
+// spreadsheet with one header row of teams ("Team 1: Falcons", "Team 2: Hawks" …), each team spanning a few columns,
+// and one row per event: event name in the first column, that team's people in its columns
+function blockTeamName(raw) {
+  const t = clean(raw);
+  if (!t) return null;
+  const own = state.teams.find(x => key(x.name) === key(t)); if (own) return own.name;
+  const m = t.match(/^(?:team|squad|group)\s*#?\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|[a-z])(?=$|[\s:\-–—(])/i);
+  if (!m) return null;
+  const v = m[1].toLowerCase();
+  return 'Team ' + (NUM_WORDS[v] || (/\d/.test(v) ? +v : v.toUpperCase()));
+}
+function parseTeamBlocks(rows, cat) {
+  let hi = -1, starts = [];
+  for (let i = 0; i < Math.min(rows.length, 10); i++) {
+    const s = rows[i].map((c, j) => blockTeamName(c || '') ? j : -1).filter(j => j >= 0);
+    if (s.length >= 2) { hi = i; starts = s; break; }
+  }
+  if (hi < 0) return null;
+  const names = starts.map(j => blockTeamName(rows[hi][j]));
+  const gaps = starts.slice(1).map((s, k) => s - starts[k]);
+  const width = Math.max(1, Math.min(...gaps));
+  const shift = Math.max(0, 1 - starts[0]);        // header row often has no cell above the event column
+  const entries = [], warnings = [];
+  const nicks = starts.map(j => clean(rows[hi][j]).replace(/^(?:team|squad|group)\s*#?\s*\S+\s*[:\-–—(]?\s*/i, '').replace(/\)$/, ''));
+  let unknown = 0;
+  for (const row of rows.slice(hi + 1)) {
+    const left = clean(row[0] || '');
+    if (!left || /^\d+$/.test(left) || /^(total|count|#)/i.test(left)) continue;   // count / totals block
+    const ev = matchEvent(left, cat) || left;
+    if (!matchEvent(left, cat)) unknown++;
+    starts.forEach((s, k) => {
+      const from = s + shift, to = k + 1 < starts.length ? starts[k + 1] + shift : from + width;
+      const people = [];
+      for (let j = from; j < to && j < row.length; j++) {
+        splitPeople(row[j]).forEach(n => {
+          if (/^\d+(\.\d+)?$/.test(n) || normEv(n) === normEv(left) || normEv(n) === normEv(ev)) return;
+          if (!people.some(p => key(p) === key(n))) people.push(n);
+        });
+      }
+      if (people.length) entries.push({ team: names[k], event: ev, names: people });
+    });
+  }
+  if (!entries.length) return null;
+  warnings.push(`Read ${names.length} team columns${nicks.some(Boolean) ? ` (${nicks.filter(Boolean).join(', ')})` : ''}.`);
+  if (unknown) warnings.push(`${unknown} event name${unknown > 1 ? 's' : ''} weren't recognized and will be added as new events.`);
+  return { entries, warnings };
+}
+
+function readLineupText(text) {
+  text = text.replace(/\r/g, '').replace(/^﻿/, '');
+  const lines = text.split('\n');
+  const entries = [], warnings = [], renamed = new Map();
+  const cat = eventCatalog();
+  const add = (team, event, names) => entries.push({ team, event, names });
+
+  // 1) tables: CSV / spreadsheet cells with an "Event" header, or the old Team 1…Team 6 sheet
+  const sep = lines.filter(l => l.includes('\t')).length >= 2 ? '\t' : null;
+  const rows = sep ? lines.filter(l => l.trim()).map(l => l.split('\t')) : parseCSV(text);
+  const blocks = parseTeamBlocks(rows, cat);
+  if (blocks) return { entries: blocks.entries, warnings: blocks.warnings, renamed };
+  if ((sep || rows.length > 1) && rows[0] && rows[0].some(c => /event/i.test(c))) {
+    try { return { entries: parseLineupCSV(rows), warnings, renamed }; } catch (e) {}
+  }
+  if (isGrid(rows)) {
+    try {
+      const { results } = interpretGrid(rows, 'lineup', false);
+      const last = results[results.length - 1]?.tournament;
+      const g = new Map();
+      results.filter(r => r.tournament === last).forEach(r => { const id = r.team + '' + r.event; if (!g.has(id)) g.set(id, []); g.get(id).push(r.student); });
+      for (const [id, names] of g) { const [team, event] = id.split(''); add(team, event, names); }
+      return { entries, warnings: [`Read the lineup from your team sheet (${last}).`], renamed };
+    } catch (e) {}
+  }
+
+  // 2) free text, line by line
+  let team = null;
+  const lineRe = /^(.+?)\s*(?::|\t|\s[-–—=]\s|->|=>)\s*(.+)$/;
+  for (let raw of lines) {
+    let line = clean(raw.replace(/^\s*(?:[-*•·◦▪]|\d+[.)])\s+/, ''));
+    if (!line) continue;
+    const head = matchTeamHeader(line);
+    if (head) { team = head; continue; }
+    let m = line.match(lineRe) || line.match(/^(.+?)\s*\((.+)\)\s*$/);
+    if (m) {
+      // "Team 2: Astronomy - Jade, Zara"
+      const t2 = matchTeamHeader(m[1]);
+      if (t2) { team = t2; const rest = clean(m[2]); m = rest.match(lineRe) || rest.match(/^(.+?)\s*\((.+)\)\s*$/); if (!m) continue; }
+    }
+    if (!m) { warnings.push(`Couldn't read: “${line}”`); continue; }
+    const left = clean(m[1]), right = clean(m[2]);
+    const ev = matchEvent(left, cat);
+    if (ev) {
+      if (normEv(ev) !== normEv(left)) renamed.set(left, ev);
+      add(team, ev, splitPeople(right));
+      continue;
+    }
+    // per-person line: "Maya: Anatomy, Botany"
+    const items = right.split(/\s*[|;,\/+]\s*|\s+and\s+/i).map(clean).filter(Boolean);
+    const evs = items.map(x => matchEvent(x, cat));
+    if (items.length && evs.filter(Boolean).length >= Math.ceil(items.length / 2)) {
+      items.forEach((x, i) => { if (evs[i]) { if (normEv(evs[i]) !== normEv(x)) renamed.set(x, evs[i]); add(team, evs[i], [left]); } else warnings.push(`Unknown event “${x}” for ${left}`); });
+      continue;
+    }
+    // unknown event name: keep it as a new event
+    add(team, left, splitPeople(right));
+  }
+  if (!entries.length) throw new Error('couldn\'t find any events or names — see “Show example”');
+  if (entries.some(e => !e.team)) {
+    const fallback = state.teams[0]?.name || 'Team 1';
+    if (state.teams.length > 1) warnings.push(`Some lines came before any team name, so they went to ${fallback}. Put a line like “Team 2” above each team's events.`);
+    entries.forEach(e => { e.team ||= fallback; });
+  }
+  return { entries, warnings, renamed };
+}
+
+// merge entries into team → event → names, and check for problems before anything changes
+function previewLineup(parsed) {
+  const teams = new Map(), cat = eventCatalog();
+  for (let { team, event, names } of parsed.entries) {
+    const ev = matchEvent(event, cat);                 // expand short names from tables too (Code → Codebusters)
+    if (ev && normEv(ev) !== normEv(event)) { parsed.renamed.set(event, ev); event = ev; }
+    if (!teams.has(team)) teams.set(team, new Map());
+    const m = teams.get(team); const cur = m.get(event) || [];
+    names.forEach(n => { if (!cur.some(c => key(c) === key(n))) cur.push(n); }); m.set(event, cur);
+  }
+  const where = new Map(), problems = [...parsed.warnings];
+  for (const [team, evs] of teams) {
+    const people = new Set();
+    for (const names of evs.values()) names.forEach(n => { people.add(key(n)); const w = where.get(key(n)); if (w && w !== team) problems.push(`${n} is listed on both ${w} and ${team}`); where.set(key(n), team); });
+    if (people.size > MAX) problems.push(`${team} has ${people.size} people — the limit is ${MAX}`);
+  }
+  const known = new Set([...allLineupEvents(), ...SCIOLY_EVENTS].map(normEv));
+  return { teams, problems: [...new Set(problems)], renamed: parsed.renamed, known };
+}
+let lineupDraft = null;
+function renderLineupPreview() {
+  const box = $('#lineupPreview');
+  if (!lineupDraft) { box.innerHTML = ''; return; }
+  const { teams, problems, renamed, known } = lineupDraft;
+  box.innerHTML = `<div class="pending">
+    <div class="row"><h3>👀 Preview</h3><span class="muted small">${teams.size} team${teams.size > 1 ? 's' : ''} · ${[...teams.values()].reduce((a, m) => a + m.size, 0)} event slots</span></div>
+    ${problems.map(p => `<div class="msg err" style="margin-top:10px">${esc(p)}</div>`).join('')}
+    ${renamed.size ? `<div class="msg info" style="margin-top:10px;display:block">Matched: ${[...renamed].map(([a, b]) => `${esc(a)} → <b>${esc(b)}</b>`).join(' · ')}</div>` : ''}
+    <div class="lp-grid">${[...teams].map(([team, evs]) => { const people = new Set([...evs.values()].flat().map(key)).size;
+      return `<div class="lp-team"><div class="row" style="gap:8px">${teamPill(team)}<span class="cnt ${people > MAX ? 'bad' : ''}">${people}/${MAX} people</span></div>
+        ${[...evs].sort((a, b) => a[0].localeCompare(b[0])).map(([e, ns]) => `<div class="lp-row"><span class="ev-name">${esc(e)}</span>${known.has(normEv(e)) ? '' : '<span class="ev new">new event</span>'}
+          <span class="muted">${ns.length ? ns.map(esc).join(', ') : 'no names'}</span></div>`).join('')}</div>`; }).join('')}</div>
+    <div class="row" style="margin-top:18px">
+      <button class="primary" data-action="lineup-apply" data-mode="replace">Replace my lineup with this</button>
+      <button data-action="lineup-apply" data-mode="add">Add to my current lineup</button>
+      <button data-action="lineup-cancel">Cancel</button>
+    </div></div>`;
+}
+function applyLineupDraft(mode) {
+  const entries = [];
+  for (const [team, evs] of lineupDraft.teams) for (const [event, names] of evs) entries.push({ team, event, names });
+  if (mode === 'replace') {
+    const named = new Set(entries.map(e => key(e.team)));
+    state.teams.forEach(t => { if (named.has(key(t.name))) { t.members.forEach(remember); t.members = []; t.events = {}; } });
+  }
+  const { n, errs } = applyLineupRows(entries);
+  lineupDraft = null; save(); renderAll();
+  toast(errs.length ? `Saved ${n} events · ${errs.length} problem${errs.length > 1 ? 's' : ''}: ${errs[0]}` : `Lineup saved (${n} events)`, !!errs.length);
+}
+function readLineupInput() {
+  const text = $('#lineupText').value;
+  if (!text.trim()) return toast('Paste your lineup into the box first', true);
+  try { lineupDraft = previewLineup(readLineupText(text)); renderLineupPreview(); $('#lineupPreview').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  catch (e) { toast(e.message, true); }
+}
+const LINEUP_EXAMPLE = `Team 1
+Anatomy and Physiology: Maya, Owen
+Astronomy - Priya & Leo
+Code: Priya, Nina, Sam
+DD: Theo, Ava
+
+Team 2
+A&P: Jonah, Zara
+Astro: Eli, Ruby
+Forensics (Iris, Felix)
+
+Team 3
+Jade: Astronomy, Remote Sensing
+Lily: Thermo`;
+
+function renderAll() { renderSetup(); renderPending(); renderResults(); renderTeams(); renderSuggest(); }
+
+/* ---------- events ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  ui.tab = b.dataset.tab;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('active', s.id === 'tab-' + ui.tab));
+});
+const drop = $('#drop'), fileIn = $('#file');
+drop.onclick = () => fileIn.click();
+fileIn.onchange = () => { handleFiles([...fileIn.files]); fileIn.value = ''; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); handleFiles([...e.dataTransfer.files].filter(f => /\.csv$/i.test(f.name) || f.type.includes('csv'))); };
+
+$('#templateBtn').onclick = () => download('scioly-results-template.csv',
+  'Tournament,Event,Place,Student 1,Student 2,Student 3,Team\nFall Invitational,Codebusters,3,Jane Doe,John Smith,Ana Lee,Varsity\n');
+$('#clearResults').onclick = () => {
+  if (!state.results.length || !confirm('Remove all uploaded results? Teams are kept.')) return;
+  state.results.forEach(r => remember(r.student));
+  state.results = []; state.fields = {}; state.placements = []; state.lineupAt = {}; save(); renderAll(); toast('Results cleared');
+};
+$('#viewSeg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ui.view = b.dataset.view;
+  $('#viewSeg').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+  renderResultsTable();
+};
+$('#search').oninput = e => { ui.search = e.target.value; renderResultsTable(); };
+$('#eventFilter').onchange = e => { ui.event = e.target.value; renderResultsTable(); };
+$('#tournFilter').onchange = e => { ui.tourn = e.target.value; renderResultsTable(); };
+$('#teamFilter').onchange = e => { ui.team = e.target.value; renderResultsTable(); };
+$('#resetFilters').onclick = () => { ui.search = ui.event = ui.tourn = ui.team = ''; $('#search').value = ''; renderResults(); };
+$('#margin').oninput = () => { renderSuggest(); renderWhy(); };
+$('#maxNew').onchange = () => { renderSuggest(); renderWhy(); };
+$('#whyForm').onsubmit = e => { e.preventDefault(); renderWhy(); };
+$('#whyOut').addEventListener('click', e => { const b = e.target.closest('[data-action="why-pick"]'); if (b) { $('#whyName').value = b.dataset.n; renderWhy(); } });
+$('#applyAll').onclick = () => {
+  let n = 0; for (const s of currentSuggestions) if (applySuggestion(s)) n++;
+  save(); renderAll(); toast(`Applied ${n} change${n === 1 ? '' : 's'}`);
+};
+
+function setView(v) {
+  ui.view = v;
+  $('#viewSeg').querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.view === v));
+}
+document.addEventListener('click', e => {
+  const th = e.target.closest('th[data-table]');
+  if (th) {
+    const s = ui.sort[th.dataset.table];
+    if (s.k === th.dataset.sort) s.d *= -1; else { s.k = th.dataset.sort; s.d = 1; }
+    th.dataset.table === 'ranking' ? renderSuggest() : renderResultsTable();
+    return;
+  }
+  const el = e.target.closest('[data-action]'); if (!el || el.tagName === 'SELECT') return;
+  const a = el.dataset.action, i = +el.dataset.i, name = el.dataset.name;
+  const T = state.teams;
+  switch (a) {
+    case 'focus-student': ui.search = name; $('#search').value = name; ui.event = ''; $('#eventFilter').value = '';
+      setView('results'); renderResultsTable(); return;
+    case 'goto-setup': document.querySelector('nav button[data-tab=setup]').click(); return;
+    case 'pending-confirm': confirmPending(el.dataset.id); return;
+    case 'pending-cancel': ui.pending = ui.pending.filter(p => p.id !== el.dataset.id); renderPending(); return;
+    case 'pending-find': {
+      const v = clean(el.closest('.pending').querySelector('.pm-school').value);
+      state.school = { ...(state.school || {}), name: v }; save(); renderSetup(); renderPending(); return;
+    }
+    case 'relink':
+      if (!confirm(`Use the current “Who does each event” lineup for ${el.dataset.t}?`)) return;
+      state.lineupAt = { ...(state.lineupAt || {}), [el.dataset.t]: snapshotLineup() }; rebuildDerived(); toast('Names refreshed'); break;
+    case 'lineup-apply': applyLineupDraft(el.dataset.mode); return;
+    case 'lineup-cancel': lineupDraft = null; renderLineupPreview(); return;
+    case 'lineup-del': {
+      const ev = el.dataset.event;
+      if (state.teams.some(t => t.events?.[ev]?.length) && !confirm(`Remove ${ev} from every team's lineup?`)) return;
+      state.teams.forEach(t => { if (t.events) delete t.events[ev]; });
+      state.lineupEvents = (state.lineupEvents || []).filter(e => e !== ev);
+      state.allEvents = (state.allEvents || []).filter(e => e !== ev); break;
+    }
+    case 'goto-upload': document.querySelector('nav button[data-tab=results]').click(); $('#drop').scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
+    case 'focus-team': ui.team = el.dataset.team; $('#teamFilter').value = ui.team; ui.search = ''; $('#search').value = '';
+      setView('results'); renderResultsTable(); return;
+    case 'focus-event': ui.event = el.dataset.event; $('#eventFilter').value = ui.event; ui.search = ''; $('#search').value = '';
+      ui.sort.results = { k: 'place', d: 1 }; setView('results'); renderResultsTable(); return;
+    case 'team-up': [T[i - 1], T[i]] = [T[i], T[i - 1]]; break;
+    case 'team-down': [T[i + 1], T[i]] = [T[i], T[i + 1]]; break;
+    case 'team-rename': {
+      const n = clean(prompt('New team name:', T[i].name));
+      if (!n) return;
+      if (T.some((t, j) => j !== i && key(t.name) === key(n))) return toast('A team with that name already exists', true);
+      const old = T[i].name; T[i].name = n;
+      (state.placements || []).forEach(p => { if (p.team === old) p.team = n; });
+      Object.values(state.lineupAt || {}).forEach(L => { if (L[old]) { L[n] = L[old]; delete L[old]; } });
+      state.results.forEach(r => { if (r.team === old) r.team = n; }); break;
+    }
+    case 'team-delete':
+      if (!confirm(`Delete team "${T[i].name}"? Its ${T[i].members.length} members become unassigned.`)) return;
+      T[i].members.forEach(remember); T.splice(i, 1); break;
+    case 'remove': addTo(name, -1); break;
+    case 'forget': state.extraStudents = state.extraStudents.filter(n => key(n) !== key(name)); break;
+    case 'apply':
+      if (!applySuggestion(currentSuggestions[i])) toast('That change is no longer valid — suggestions refreshed', true);
+      else toast('Change applied');
+      break;
+    default: return;
+  }
+  save(); renderAll();
+});
+document.addEventListener('change', e => {
+  const lu = e.target.closest('input.lu');
+  if (lu) {
+    const err = setLineup(+lu.dataset.i, lu.dataset.event, splitNames(lu.value));
+    if (err) toast(err, true);
+    save(); renderAll(); return;
+  }
+  const sel = e.target.closest('select[data-action="move"]'); if (!sel || sel.value === '') return;
+  if (addTo(sel.dataset.name, +sel.value)) { save(); }
+  renderAll();
+});
+document.addEventListener('submit', e => {
+  const f = e.target; e.preventDefault();
+  if (f.id === 'schoolForm') {
+    state.school = { name: clean($('#schoolName').value) };
+    const want = +$('#teamCount').value;
+    for (let n = 1; state.teams.length < want; n++)
+      if (!state.teams.some(t => key(t.name) === key('Team ' + n))) state.teams.push({ id: uid(), name: 'Team ' + n, members: [], events: {} });
+    if (state.teams.length > want) {
+      const extra = state.teams.slice(want);
+      if (extra.some(t => t.members.length || Object.keys(t.events || {}).length) &&
+          !confirm(`Remove ${extra.map(t => t.name).join(', ')}? Their students become unassigned.`)) { $('#teamCount').value = state.teams.length; }
+      else { extra.forEach(t => t.members.forEach(remember)); state.teams.length = want; }
+    }
+    toast('School saved');
+  } else if (f.id === 'addEventForm') {
+    const ev = clean($('#newEvent').value); if (!ev) return;
+    state.lineupEvents = [...new Set([...(state.lineupEvents || []), ev])]; $('#newEvent').value = '';
+  } else if (f.id === 'newTeamForm') {
+    const n = clean($('#newTeamName').value); if (!n) return;
+    if (state.teams.some(t => key(t.name) === key(n))) return toast('A team with that name already exists', true);
+    state.teams.push({ id: uid(), name: n, members: [], events: {} }); $('#newTeamName').value = '';
+    toast(`Created ${n}`);
+  } else if (f.id === 'newStudentForm') {
+    const n = clean($('#newStudentName').value); if (!n) return;
+    if (!addTo(n, +$('#newStudentTeam').value)) return;
+    $('#newStudentName').value = ''; toast(`Added ${n}`);
+  } else if (f.classList.contains('add-member')) {
+    const input = f.querySelector('input'), n = clean(input.value); if (!n) return;
+    const prev = teamNameOf(key(n));
+    if (!addTo(n, +f.dataset.i)) return;
+    toast(prev && prev !== state.teams[+f.dataset.i].name ? `Moved ${n} from ${prev}` : `Added ${n}`);
+  } else return;
+  save(); renderAll();
+});
+
+/* ---------- lineup upload ---------- */
+$('#lineupUploadBtn').onclick = () => $('#lineupFile').click();
+const loadLineupFile = async f => { if (!f) return; $('#lineupText').value = await f.text(); readLineupInput(); };
+$('#lineupFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; loadLineupFile(f); };
+$('#lineupText').ondragover = e => e.preventDefault();
+$('#lineupText').ondrop = e => { e.preventDefault(); loadLineupFile(e.dataTransfer.files[0]); };
+$('#lineupTemplate').onclick = () => { $('#lineupText').value = LINEUP_EXAMPLE; $('#lineupText').focus(); };
+$('#readLineup').onclick = readLineupInput;
+
+/* ---------- import / export ---------- */
+$('#exportTeams').onclick = () => {
+  const { by } = statsFrom(state.results);
+  const rows = [['Team', 'Rank', 'Member', 'Results', 'Avg place', 'Percentile score', 'Events']];
+  state.teams.forEach((t, i) => t.members.forEach(m => { const s = by.get(key(m));
+    rows.push([t.name, i + 1, m, s ? s.n : 0, s ? s.avg.toFixed(2) : '', s ? s.score.toFixed(1) : '', s ? [...s.events].join('; ') : '']); }));
+  download('scioly-teams.csv', toCSV(rows));
+};
+$('#exportResults').onclick = () => download('scioly-results.csv',
+  toCSV([['Tournament', 'Event', 'Place', 'Student', 'Team'], ...state.results.map(r => [r.tournament, r.event, r.place, r.student, resultTeam(r)])]));
+$('#backup').onclick = () => download('scioly-tracker-backup.json', JSON.stringify(state, null, 2), 'application/json');
+$('#restoreBtn').onclick = () => $('#restoreFile').click();
+$('#restoreFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!Array.isArray(s.results) || !Array.isArray(s.teams)) throw 0;
+    if (!confirm('Replace all current data with this backup?')) return;
+    state = { ...EMPTY(), ...s };
+    state.teams.forEach(t => { t.members = (t.members || []).slice(0, MAX); t.id ||= uid(); });
+    save(); renderAll(); toast('Backup restored');
+  } catch { toast('That file is not a valid backup', true); }
+};
+$('#resetAll').onclick = () => {
+  if (!confirm('Delete ALL results, teams and students? This cannot be undone.')) return;
+  state = EMPTY(); save(); renderAll(); toast('Everything reset');
+};
+
+/* ---------- title screen: color shifts and fades into the app as you scroll ---------- */
+const hero = $('#hero'), heroInner = hero.querySelector('.hero-inner'), heroFade = hero.querySelector('.fade');
+function onHeroScroll() {
+  const p = Math.min(1, Math.max(0, scrollY / hero.offsetHeight));
+  hero.style.setProperty('--h', (230 + p * 130).toFixed(1));        // blue → purple → pink as you scroll
+  heroInner.style.transform = `translateY(${p * 35}vh) scale(${1 - p * 0.15})`;
+  heroInner.style.opacity = Math.max(0, 1 - p * 1.6);
+  heroFade.style.opacity = Math.max(0, p * 1.4 - 0.4);               // blends into the page background
+}
+addEventListener('scroll', onHeroScroll, { passive: true });
+addEventListener('resize', onHeroScroll);
+onHeroScroll();
+$('#enterBtn').onclick = () => scrollTo({ top: hero.offsetHeight, behavior: 'smooth' });
+// switching tabs should land on the app, not part-way down the title screen
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  if (scrollY < hero.offsetHeight) scrollTo({ top: hero.offsetHeight });
+}));
+
+renderAll();
+if (!state.teams.length && !state.results.length) document.querySelector('nav button[data-tab=setup]').click();
+</script>
+<script src="cloud.js"></script>
+</body>
+</html>
